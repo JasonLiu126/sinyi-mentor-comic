@@ -1,0 +1,21 @@
+/* =========================================================
+   漫畫版後台（店長後台 manager.html、PM 後台 pm.html）
+   - 低度遊戲化：以效率為主，只保留粗墨線、硬陰影、品牌色與 Noto Sans TC。
+   ========================================================= */
+body {
+  background:
+    radial-gradient(rgba(255,255,255,.07) 1.2px, transparent 1.4px) 0 0 / 10px 10px,
+    linear-gradient(180deg, #1E3263 0%, #142343 60%) fixed !important;
+}
+.m-serif, .m-en { font-family: 'Noto Sans TC', sans-serif !important; font-weight: 900; letter-spacing: 1px; }
+.m-side { background: #142343 !important; border-right: 3px solid #0A1224 !important; }
+.m-panel, .m-stat, .m-card, .m-rcard, .m-inbox-item {
+  border: 3px solid #0A1224 !important; border-radius: 14px !important; box-shadow: 4px 4px 0 #0A1224 !important;
+}
+.m-nav button[aria-current="page"] { background: #FFD13B !important; color: #142343 !important; border: 2px solid #0A1224 !important; box-shadow: 3px 3px 0 #0A1224; }
+.m-btn, .m-btn-gold, button.m-primary { border: 2px solid #0A1224 !important; box-shadow: 3px 3px 0 #0A1224 !important; }
+.m-btn-ghost, .m-filters button, .m-todo button { border: 2px solid #0A1224 !important; }
+.m-field input, .m-field select, .m-field textarea, .m-viewer select, .m-picker select { border: 2px solid #0A1224 !important; }
+.m-count { border: 2px solid #0A1224; }
+.m-title h1, .m-title h2 { font-family: 'Noto Sans TC', sans-serif !important; font-weight: 900; color: #fff; text-shadow: 3px 3px 0 #0A1224; }
+.m-brand img { border-color: #FFD13B !important; box-shadow: 0 0 0 3px #0A1224; }

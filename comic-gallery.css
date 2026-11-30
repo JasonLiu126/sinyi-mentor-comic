@@ -1,0 +1,15 @@
+/* 漫畫版：進化圖鑑獨立頁（evolution-gallery.html、heir-evolution-gallery.html） */
+body { background: #F5F7FF radial-gradient(rgba(20,35,67,.08) 1.2px, transparent 1.4px) 0 0 / 10px 10px !important; color: #142343 !important; font-family: 'Noto Sans TC', sans-serif !important; }
+header { background: #1768E5 !important; color: #fff !important; border-bottom: 3px solid #0A1224 !important; box-shadow: 0 3px 0 rgba(10,18,36,.35); }
+header small, header p { color: #EAF2FF !important; }
+h1 { font-weight: 900 !important; color: #FFD13B !important; -webkit-text-stroke: 1.5px #0A1224; paint-order: stroke fill; text-shadow: 3px 3px 0 #0A1224; letter-spacing: 1px; }
+h2, h3 { font-weight: 900 !important; color: #142343 !important; }
+nav { background: #142343 !important; backdrop-filter: none !important; border-bottom: 3px solid #0A1224 !important; }
+nav a { color: #142343 !important; background: #FFD13B; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224; }
+section:not(.section-heading), .card { background: #fff !important; border: 3px solid #0A1224 !important; border-radius: 14px !important; box-shadow: 4px 4px 0 #0A1224 !important; }
+.stage { background: #EAF2FF !important; border: 2px solid #0A1224 !important; }
+.route { background: #FFD13B !important; color: #142343; border: 2px solid #0A1224; font-weight: 900; }
+.stars { color: #E0A800 !important; }
+select { border: 2px solid #0A1224 !important; color: #142343 !important; font-family: inherit; }
+a { color: #1768E5; font-weight: 700; }
+header a { color: #FFD13B !important; }

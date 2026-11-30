@@ -1,0 +1,270 @@
+/* =========================================================
+   Character-driven UI V1.0：核心畫面主題
+   - 分層遊戲化：開場、角色推薦＝高度；首頁＝中度。其他頁面不在本檔範圍。
+   - 只作用在 #squad-splash、#card-recommendation.squad-awaken、#app-shell.squad-home-on 主城。
+   ========================================================= */
+
+/* ================= 1. 開場封面（高度遊戲化） ================= */
+#squad-splash {
+  position: absolute; inset: 0; z-index: 300; overflow: hidden auto; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: center;
+  background: var(--sq-blue);
+  color: #fff;
+  animation: sq-splash-in 320ms var(--sq-ease) both;
+}
+/* 有公會廣場背景圖時：背景圖＋底部藍色漸層壓字，光芒減弱 */
+#squad-splash.has-plaza { background-color: var(--sq-blue); background-position: center top; background-size: cover; background-repeat: no-repeat; }
+#squad-splash.has-plaza::after { content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(23,104,229,.15) 0%, rgba(23,104,229,0) 35%, rgba(20,35,67,.55) 100%); }
+#squad-splash.has-plaza .sq-burst { opacity: .35; }
+#squad-splash.has-plaza .sq-dots { display: none; }
+#squad-splash.is-leaving { animation: sq-splash-out 240ms ease-in both; }
+@keyframes sq-splash-in { from { transform: scale(1.04); } to { transform: none; } }
+@keyframes sq-splash-out { to { opacity: 0; transform: scale(.98); } }
+#squad-splash .sq-burst { inset: -60% -60% auto; height: 160%; animation: sq-spin 60s linear infinite; }
+@keyframes sq-spin { to { transform: rotate(360deg); } }
+#squad-splash .sq-dots { opacity: .14; background-image: radial-gradient(#fff 1.2px, transparent 1.4px); }
+.squad-splash-inner {
+  position: relative; z-index: 1; width: 100%; min-height: 100%;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+  padding: 24px var(--sq-gutter) 22px;
+}
+.squad-splash-kicker { font-size: 12px; }
+.squad-splash-logo {
+  margin: 4px 0 0; font-size: clamp(40px, 13vw, 54px); font-weight: 900; line-height: 1; letter-spacing: 4px;
+  color: var(--sq-gold);
+  -webkit-text-stroke: 2px var(--sq-ink); paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--sq-ink);
+  transform: rotate(-3deg);
+}
+.squad-splash-tag {
+  margin: 4px 0 0; padding: 6px 14px;
+  font-size: clamp(14px, 4.4vw, 17px); font-weight: 900; color: var(--sq-ink);
+  background: #fff; border: var(--sq-line) solid var(--sq-ink); border-radius: var(--sq-r-sm);
+  box-shadow: var(--sq-shadow-sm); transform: rotate(1.5deg);
+  text-align: center;
+}
+/* 五人集結：兩排站位（後排 巴洛／琪克／雷克，前排 奇洛／露米），只排列不改外型 */
+.squad-splash-group {
+  position: relative; flex: none; margin: 4px auto 0;
+  width: min(100%, calc(50vh / 0.95)); aspect-ratio: 1 / 0.95;
+}
+.squad-splash-group img {
+  position: absolute; display: block; width: auto; object-fit: contain;
+  filter: drop-shadow(3px 3px 0 var(--sq-ink));
+  animation: sq-pop 480ms var(--sq-ease) both;
+}
+.squad-splash-group .is-barlow { left: 0; bottom: 22%; height: 66%; z-index: 1; animation-delay: 60ms; }
+.squad-splash-group .is-kiki { left: 50%; bottom: 26%; height: 57%; z-index: 1; transform: translateX(-50%); animation-name: sq-pop-c; animation-delay: 120ms; }
+.squad-splash-group .is-rex { right: 0; bottom: 22%; height: 70%; z-index: 1; animation-delay: 180ms; }
+.squad-splash-group .is-kiro { left: 11%; bottom: 0; height: 60%; z-index: 2; animation-delay: 240ms; }
+.squad-splash-group .is-lumi { left: 53%; bottom: 0; height: 50%; z-index: 2; animation-delay: 300ms; }
+@keyframes sq-pop-c { from { transform: translate(-50%, 18px) scale(.9); } to { transform: translateX(-50%); } }
+.squad-splash-group .sq-preview-tag { right: 0; top: 0; }
+.squad-splash-names {
+  list-style: none; margin: 0; padding: 0; width: 100%;
+  display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px;
+}
+.squad-splash-names li {
+  min-width: 0; padding: 4px 2px; text-align: center;
+  background: var(--sq-c); color: #fff;
+  border: var(--sq-line-thin) solid var(--sq-ink); border-radius: var(--sq-r-sm);
+  box-shadow: 2px 2px 0 var(--sq-ink);
+}
+.squad-splash-names b { display: block; font-size: 13px; font-weight: 900; text-shadow: 1px 1px 0 var(--sq-ink); }
+.squad-splash-names small { display: block; font-size: 9.5px; font-weight: 700; line-height: 1.15; word-break: keep-all; overflow-wrap: anywhere; }
+.squad-splash-go { margin-top: 6px; }
+.squad-splash-note { margin: 0; font-size: 12px; font-weight: 700; opacity: .92; }
+
+/* ================= 2. 測評推薦結果（高度遊戲化） ================= */
+#card-recommendation.squad-awaken #v4-awaken {
+  position: relative; padding: 14px 12px 12px; border-radius: var(--sq-r-lg);
+  background-color: var(--sq-blue); background-position: center top; background-size: 100% auto; background-repeat: no-repeat;
+  border: var(--sq-line) solid var(--sq-ink); box-shadow: var(--sq-shadow);
+  overflow: hidden;
+}
+#card-recommendation.squad-awaken .v4-awaken-rays { display: none; }
+.squad-found { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 12px; margin-bottom: 14px; }
+.squad-found-head { text-align: center; }
+.squad-found-head h2 {
+  margin: 6px 0 0; font-size: clamp(22px, 7vw, 28px); font-weight: 900; line-height: 1.15; letter-spacing: 1px;
+  color: var(--sq-gold); -webkit-text-stroke: 1.5px var(--sq-ink); paint-order: stroke fill; text-shadow: 3px 3px 0 var(--sq-ink);
+  transform: rotate(-2deg);
+}
+.squad-found-card {
+  display: flex; align-items: stretch; gap: 10px;
+  background: #fff; border: var(--sq-line) solid var(--sq-ink); border-radius: var(--sq-r); box-shadow: var(--sq-shadow-sm);
+  overflow: hidden;
+}
+.squad-found-art {
+  position: relative; flex: 0 0 42%; min-height: 190px; overflow: hidden;
+  background: var(--sq-c); border-right: var(--sq-line) solid var(--sq-ink);
+  display: flex; align-items: flex-end; justify-content: center;
+}
+.squad-found-art .sq-burst { inset: -50%; }
+.squad-found-art img {
+  position: relative; z-index: 1; display: block; width: 92%; max-height: 200px; object-fit: contain; object-position: bottom;
+  filter: drop-shadow(3px 3px 0 var(--sq-ink));
+  animation: sq-pop 420ms var(--sq-ease) both;
+}
+@keyframes sq-pop { from { transform: translateY(18px) scale(.9); } to { transform: none; } }
+.squad-found-art .sq-preview-tag { left: 4px; top: 4px; }
+.squad-found-info { flex: 1; min-width: 0; padding: 10px 10px 10px 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+.squad-found-name { font-size: 26px; font-weight: 900; line-height: 1.1; color: var(--sq-ink); }
+.squad-found-name small { margin-left: 6px; font-size: 13px; font-weight: 900; color: var(--sq-c-ink); letter-spacing: 1px; }
+.squad-found-role {
+  align-self: flex-start; padding: 2px 10px; font-size: 13px; font-weight: 900; color: #fff;
+  background: var(--sq-c); border: var(--sq-line-thin) solid var(--sq-ink); border-radius: 999px;
+}
+.squad-found-info p { margin: 2px 0 0; font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--sq-ink-soft); }
+.squad-found-route { font-size: 11px; font-weight: 700; color: var(--sq-muted); }
+.squad-found-say { margin: 4px 2px 0; }
+
+/* 原有元件改成漫畫外觀（內容、按鈕與行為不變） */
+#card-recommendation.squad-awaken .v4-class-pair { position: relative; z-index: 1; gap: 10px; }
+#card-recommendation.squad-awaken .v4-class-card {
+  background: #fff !important; color: var(--sq-ink) !important;
+  border: var(--sq-line) solid var(--sq-ink) !important; border-radius: var(--sq-r) !important; box-shadow: var(--sq-shadow-sm) !important;
+}
+#card-recommendation.squad-awaken .v4-class-card img { height: 128px !important; width: 100% !important; object-fit: contain !important; }
+#card-recommendation.squad-awaken .v4-class-card b,
+#card-recommendation.squad-awaken .v4-class-card span { color: var(--sq-ink) !important; font-family: var(--sq-font) !important; }
+#card-recommendation.squad-awaken .v4-class-band {
+  font-family: var(--sq-font) !important; font-weight: 900; color: #fff !important; background: var(--sq-ink) !important;
+  border-bottom: var(--sq-line-thin) solid var(--sq-ink);
+}
+#card-recommendation.squad-awaken .v4-class-card.is-dev .v4-class-band { background: var(--sq-c, var(--sq-blue)) !important; }
+#card-recommendation.squad-awaken .v4-class-card button {
+  min-height: 36px; font-family: var(--sq-font) !important; font-weight: 900; color: var(--sq-ink) !important;
+  background: var(--sq-gold) !important; border: var(--sq-line-thin) solid var(--sq-ink) !important; border-radius: var(--sq-r-sm) !important;
+  box-shadow: 2px 2px 0 var(--sq-ink) !important;
+}
+#card-recommendation.squad-awaken .v4-awaken-rank,
+#card-recommendation.squad-awaken .v4-awaken-mentor {
+  position: relative; z-index: 1; background: #fff !important; color: var(--sq-ink) !important;
+  border: var(--sq-line-thin) solid var(--sq-ink) !important; border-radius: var(--sq-r-sm) !important; box-shadow: 2px 2px 0 var(--sq-ink) !important;
+  font-family: var(--sq-font) !important;
+}
+#card-recommendation.squad-awaken .v4-awaken-rank p,
+#card-recommendation.squad-awaken .v4-awaken-mentor p { color: var(--sq-ink) !important; }
+#card-recommendation.squad-awaken .v4-back-to-quiz {
+  position: relative; z-index: 1; color: #fff !important; background: var(--sq-ink) !important;
+  border: var(--sq-line-thin) solid var(--sq-ink) !important; font-family: var(--sq-font) !important; font-weight: 900;
+}
+#card-recommendation.squad-awaken .v4-confirm-class {
+  background: var(--sq-gold) !important; color: var(--sq-ink) !important; font-family: var(--sq-font) !important; font-weight: 900 !important;
+  border: var(--sq-line) solid var(--sq-ink) !important; box-shadow: var(--sq-shadow) !important;
+}
+#card-recommendation.squad-awaken .v4-confirm-class:active { transform: translate(3px, 3px); box-shadow: var(--sq-shadow-press) !important; }
+
+/* ================= 3. 首頁 Dashboard（中度遊戲化） ================= */
+#app-shell.squad-home-on.v4-lobby-mode #app-main-scroll { overflow-y: auto !important; background: var(--sq-cloud); }
+#app-shell.squad-home-on.v4-lobby-mode #v4-hud {
+  position: relative; background: var(--sq-ink); border-bottom: var(--sq-line) solid #0A1224;
+}
+#app-shell.squad-home-on #tab-lobby { height: auto; min-height: 0; overflow: visible; display: block; background: var(--sq-cloud); }
+#app-shell.squad-home-on #tab-lobby.hidden { display: none !important; }
+#app-shell.squad-home-on #tab-lobby > .v4-sky,
+#app-shell.squad-home-on #tab-lobby > .v4-side,
+#app-shell.squad-home-on #tab-lobby > .v4-stage,
+#app-shell.squad-home-on #tab-lobby > .v4-ribbon { display: none !important; }
+
+#squad-dash {
+  position: relative; display: flex; flex-direction: column; gap: 14px;
+  padding: 14px var(--sq-gutter) calc(var(--v4-nav-h, 74px) + 24px);
+  background-image: radial-gradient(rgba(20,35,67,.08) 1.2px, transparent 1.4px); background-size: 10px 10px;
+}
+#squad-dash .sq-panel { padding: 12px; }
+
+/* 成長狀態 */
+.squad-status { background: var(--sq-blue); color: #fff; }
+.squad-status-top { display: flex; align-items: center; gap: 12px; }
+.squad-lv {
+  flex: none; width: 58px; height: 58px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  background: var(--sq-gold); color: var(--sq-ink); border: var(--sq-line) solid var(--sq-ink); border-radius: 50%;
+  box-shadow: var(--sq-shadow-sm); line-height: 1;
+}
+.squad-lv small { font-size: 11px; font-weight: 900; }
+.squad-lv b { font-size: 24px; font-weight: 900; }
+.squad-status-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.squad-hello { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
+.squad-hello b { font-size: 18px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.squad-guild { font-size: 11px; font-weight: 700; opacity: .9; white-space: nowrap; }
+.squad-exp-text { font-size: 11px; font-weight: 700; opacity: .95; }
+.squad-routes { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.squad-route {
+  min-width: 0; display: flex; align-items: center; gap: 6px; padding: 5px 8px;
+  background: #fff; color: var(--sq-ink); border: var(--sq-line-thin) solid var(--sq-ink); border-radius: var(--sq-r-sm);
+}
+.squad-route small { flex: none; font-size: 10px; font-weight: 900; color: #fff; background: var(--sq-ink); border-radius: 4px; padding: 0 5px; }
+.squad-route b { min-width: 0; font-size: 12px; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* 今日陪伴角色（不佔滿首屏：圖高上限 132px） */
+.squad-buddy { display: flex; align-items: stretch; gap: 12px; overflow: hidden; }
+.squad-buddy[hidden] { display: none; }
+.squad-buddy-art {
+  position: relative; flex: 0 0 92px; height: 124px; margin: -12px 0 -12px -12px;
+  background: var(--sq-c); border-right: var(--sq-line) solid var(--sq-ink);
+  display: flex; align-items: flex-end; justify-content: center; overflow: hidden;
+}
+.squad-buddy-art img { display: block; width: 100%; height: 118px; object-fit: contain; object-position: bottom; filter: drop-shadow(2px 2px 0 var(--sq-ink)); }
+.squad-buddy-art .sq-preview-tag { left: 3px; top: 3px; font-size: 9px; }
+.squad-buddy-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; justify-content: center; padding-left: 10px; }
+.squad-buddy-tag { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.squad-buddy-tag b { font-size: 16px; font-weight: 900; }
+.squad-buddy-tag small { font-size: 11px; font-weight: 700; color: var(--sq-muted); }
+.squad-buddy-say { width: 100%; text-align: left; font-family: var(--sq-font); font-size: 13px; cursor: pointer; }
+.squad-buddy-say:focus-visible { outline: 3px solid var(--sq-blue); outline-offset: 2px; }
+
+/* 下一步行動：沿用既有「出發冒險／全部任務」節點，換漫畫外觀 */
+.squad-next { display: flex; flex-direction: column; gap: 8px; }
+.squad-next-title { margin: 0; }
+#squad-dash .v4-lobby-floor {
+  margin: 0 !important; padding: 0 !important; background: none !important; border: 0 !important;
+  display: flex; flex-direction: column; gap: 10px;
+}
+#squad-dash .v4-lobby-bottom { gap: 10px; }
+#squad-dash .v4-quest-track {
+  background: #fff !important; color: var(--sq-ink) !important;
+  border: var(--sq-line) solid var(--sq-ink) !important; border-radius: var(--sq-r-sm) !important; box-shadow: var(--sq-shadow-sm);
+}
+#squad-dash .v4-quest-title { font-family: var(--sq-font) !important; color: var(--sq-ink); }
+#squad-dash .v4-tag-main { background: var(--sq-red) !important; border: 1.5px solid var(--sq-ink); }
+#squad-dash .v4-mini-bar { background: var(--sq-cloud) !important; border: 1.5px solid var(--sq-ink); }
+#squad-dash .v4-mini-bar i { background: var(--sq-gold) !important; }
+#squad-dash .v4-quest-count { color: var(--sq-ink) !important; font-weight: 900; }
+#squad-dash .v4-go {
+  min-height: 64px; background: var(--sq-gold) !important; color: var(--sq-ink) !important; font-family: var(--sq-font) !important; font-weight: 900 !important;
+  border: var(--sq-line) solid var(--sq-ink) !important; border-radius: var(--sq-r) !important; box-shadow: var(--sq-shadow) !important;
+}
+#squad-dash .v4-go small { color: var(--sq-ink-soft) !important; }
+#squad-dash .v4-go:active { transform: translate(3px, 3px); box-shadow: var(--sq-shadow-press) !important; }
+#squad-dash .v4-all-quests {
+  background: var(--sq-blue) !important; color: #fff !important;
+  border: var(--sq-line) solid var(--sq-ink) !important; border-radius: var(--sq-r-sm) !important; box-shadow: var(--sq-shadow-sm) !important;
+}
+#squad-dash .v4-all-quests b { font-family: var(--sq-font) !important; color: #fff !important; }
+#squad-dash .v4-all-quests small { color: rgba(255,255,255,.9) !important; }
+#squad-dash .v4-all-quests-count { background: var(--sq-gold) !important; color: var(--sq-ink) !important; border: 1.5px solid var(--sq-ink) !important; }
+
+/* 收藏夥伴列 */
+.squad-link { background: none; border: 0; padding: 4px 2px; font-family: var(--sq-font); font-size: 12px; font-weight: 900; color: var(--sq-blue); cursor: pointer; }
+.squad-party-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.squad-party-mate {
+  min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 4px 4px;
+  background: var(--sq-cloud); border: var(--sq-line-thin) solid var(--sq-ink); border-radius: var(--sq-r-sm); cursor: pointer;
+}
+.squad-party-mate img, .squad-party-mate svg { width: 100%; height: 72px; object-fit: contain; object-position: bottom; }
+.squad-party-mate small { max-width: 100%; font-size: 11px; font-weight: 900; color: var(--sq-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.squad-empty { margin: 0; padding: 6px 2px; font-size: 12px; font-weight: 700; color: var(--sq-muted); }
+
+/* 窄螢幕（360） */
+@media (max-width: 370px) {
+  .squad-found-art { flex-basis: 40%; min-height: 170px; }
+  .squad-found-name { font-size: 22px; }
+  .squad-buddy-art { flex-basis: 84px; }
+  .squad-splash-names small { font-size: 9px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #squad-splash, #squad-splash.is-leaving, #squad-splash .sq-burst, .squad-found-art img, .squad-splash-group img { animation: none !important; }
+}

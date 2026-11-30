@@ -1,0 +1,60 @@
+/* =========================================================
+   Character-driven UI V1.0：Design Tokens
+   - 美式誇張漫畫 × 復古超級英雄 × 奇幻城市冒險 × 輕量遊戲化
+   - 只定義變數，不直接套用到任何既有元件；由 components.css／squad-theme.css 使用。
+   - 既有 V4 變數（--v4-*）保持不動，兩套並存。
+   ========================================================= */
+:root {
+  /* 品牌色 */
+  --sq-blue: #1768E5;         /* Adventure Blue */
+  --sq-blue-dark: #0F4FB5;
+  --sq-ink: #142343;          /* Ink Navy：描邊、主文字 */
+  --sq-ink-soft: #2B3B60;
+  --sq-gold: #FFD13B;         /* Achievement Gold */
+  --sq-gold-dark: #E0A800;
+  --sq-cloud: #F5F7FF;        /* Cloud White */
+  --sq-paper: #FFFFFF;
+  --sq-muted: #56627F;
+  --sq-red: #E5413A;          /* 提醒、徽章 */
+  --sq-green-ok: #2E9E5B;
+
+  /* 五位開發夥伴代表色（外型基準：assets/squad/reference/squad-lineup-v1.png） */
+  --sq-barlow: #679348;       /* 巴洛：社區經營 */
+  --sq-kiro: #F28B22;         /* 奇洛：商圈經營 */
+  --sq-lumi: #DF709A;         /* 露米：人脈經營 */
+  --sq-kiki: #8050CC;         /* 琪克：網路社群經營 */
+  --sq-rex: #4386BC;          /* 雷克：市場物件經營 */
+
+  /* 漫畫描邊與硬偏移陰影（不用模糊陰影） */
+  --sq-line: 3px;
+  --sq-line-thin: 2px;
+  --sq-shadow-sm: 3px 3px 0 var(--sq-ink);
+  --sq-shadow: 5px 5px 0 var(--sq-ink);
+  --sq-shadow-lg: 7px 7px 0 var(--sq-ink);
+  --sq-shadow-press: 1px 1px 0 var(--sq-ink);
+
+  /* 圓角：厚實但不圓潤過頭 */
+  --sq-r-sm: 8px;
+  --sq-r: 14px;
+  --sq-r-lg: 20px;
+
+  /* 間距 */
+  --sq-gap-xs: 4px;
+  --sq-gap-sm: 8px;
+  --sq-gap: 12px;
+  --sq-gap-lg: 16px;
+  --sq-gutter: 14px;
+
+  /* 字體：中文 Noto Sans TC（index.html 已載入 500/700/900） */
+  --sq-font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+  --sq-fs-xs: 11px;
+  --sq-fs-sm: 12px;
+  --sq-fs: 14px;
+  --sq-fs-lg: 17px;
+  --sq-fs-xl: 22px;
+  --sq-fs-hero: 30px;
+
+  /* 動態 */
+  --sq-ease: cubic-bezier(.2, .9, .3, 1.2);
+  --sq-dur: 180ms;
+}

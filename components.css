@@ -1,0 +1,148 @@
+/* =========================================================
+   Character-driven UI V1.0：共用元件（.sq-*）
+   - 粗黑描邊、Cel Shading 大色塊、硬偏移陰影、厚實元件、粗體標題。
+   - 不用玻璃擬態、模糊陰影、霓虹；漸層只用在少數「光芒」裝飾。
+   - 全部以 .sq- 前綴命名，不影響既有 V4 樣式。
+   ========================================================= */
+.sq-scope, .sq-scope * { box-sizing: border-box; }
+.sq-scope { font-family: var(--sq-font); color: var(--sq-ink); }
+
+/* 面板（漫畫格） */
+.sq-panel {
+  position: relative;
+  background: var(--sq-paper);
+  border: var(--sq-line) solid var(--sq-ink);
+  border-radius: var(--sq-r);
+  box-shadow: var(--sq-shadow);
+  padding: var(--sq-gap);
+}
+.sq-panel--blue { background: var(--sq-blue); color: #fff; }
+.sq-panel--gold { background: var(--sq-gold); }
+.sq-panel--cloud { background: var(--sq-cloud); }
+
+/* 面板標題列：左側色塊標籤 */
+.sq-panel-title {
+  display: flex; align-items: center; justify-content: space-between; gap: var(--sq-gap-sm);
+  margin: 0 0 var(--sq-gap-sm);
+  font-size: var(--sq-fs); font-weight: 900; letter-spacing: .5px;
+}
+.sq-panel-title > b { display: inline-flex; align-items: center; gap: 6px; }
+.sq-panel-title > b::before {
+  content: ""; width: 10px; height: 18px; flex: none;
+  background: var(--sq-blue); border: var(--sq-line-thin) solid var(--sq-ink); border-radius: 3px;
+  transform: skewX(-12deg);
+}
+.sq-panel-title small { font-size: var(--sq-fs-xs); font-weight: 700; color: var(--sq-muted); }
+
+/* 按鈕 */
+.sq-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: 44px; padding: 8px 16px;
+  font-family: var(--sq-font); font-size: var(--sq-fs); font-weight: 900; color: var(--sq-ink);
+  background: var(--sq-gold);
+  border: var(--sq-line) solid var(--sq-ink); border-radius: var(--sq-r-sm);
+  box-shadow: var(--sq-shadow-sm);
+  cursor: pointer; text-decoration: none;
+  transition: transform var(--sq-dur) var(--sq-ease), box-shadow var(--sq-dur) var(--sq-ease);
+}
+.sq-btn:hover { transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--sq-ink); }
+.sq-btn:active { transform: translate(2px, 2px); box-shadow: var(--sq-shadow-press); }
+.sq-btn:focus-visible { outline: 3px solid var(--sq-blue); outline-offset: 3px; }
+.sq-btn--blue { background: var(--sq-blue); color: #fff; }
+.sq-btn--white { background: var(--sq-paper); }
+.sq-btn--block { display: flex; width: 100%; }
+.sq-btn--lg { min-height: 54px; font-size: var(--sq-fs-lg); border-radius: var(--sq-r); box-shadow: var(--sq-shadow); }
+
+/* 徽章、標籤 */
+.sq-badge {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 2px 8px; border: var(--sq-line-thin) solid var(--sq-ink); border-radius: 999px;
+  font-size: var(--sq-fs-xs); font-weight: 900; line-height: 1.5; white-space: nowrap;
+  background: var(--sq-paper); color: var(--sq-ink);
+}
+.sq-badge--gold { background: var(--sq-gold); }
+.sq-badge--blue { background: var(--sq-blue); color: #fff; }
+.sq-badge--red { background: var(--sq-red); color: #fff; }
+
+/* 暫用素材標示：從五人合圖裁切，尚非正式角色素材 */
+.sq-preview-tag {
+  position: absolute; z-index: 3;
+  padding: 1px 6px; border-radius: 4px;
+  font-size: 10px; font-weight: 900; letter-spacing: .5px; line-height: 1.6;
+  color: var(--sq-ink); background: rgba(255,255,255,.92);
+  border: 1.5px dashed var(--sq-ink);
+  pointer-events: none;
+}
+
+/* 對話框（漫畫泡泡，尾巴朝左下） */
+.sq-bubble {
+  position: relative;
+  padding: 10px 12px;
+  background: var(--sq-paper); color: var(--sq-ink);
+  border: var(--sq-line) solid var(--sq-ink); border-radius: var(--sq-r);
+  box-shadow: var(--sq-shadow-sm);
+  font-size: var(--sq-fs); font-weight: 700; line-height: 1.55;
+}
+.sq-bubble::before, .sq-bubble::after {
+  content: ""; position: absolute; left: -14px; bottom: 14px;
+  border-style: solid; border-width: 8px 14px 8px 0;
+  border-color: transparent var(--sq-ink) transparent transparent;
+}
+.sq-bubble::after { left: -9px; border-width: 6px 11px 6px 0; bottom: 16px; border-color: transparent var(--sq-paper) transparent transparent; }
+.sq-bubble--up::before, .sq-bubble--up::after { left: 28px; bottom: auto; top: -14px; border-width: 0 8px 14px 8px; border-color: transparent transparent var(--sq-ink) transparent; }
+.sq-bubble--up::after { left: 30px; top: -9px; border-width: 0 6px 11px 6px; border-color: transparent transparent var(--sq-paper) transparent; }
+.sq-bubble-name { display: block; margin-bottom: 2px; font-size: var(--sq-fs-xs); font-weight: 900; letter-spacing: .5px; }
+.sq-bubble-note { display: block; margin-top: 4px; font-size: 10px; font-weight: 700; color: var(--sq-muted); }
+
+/* 進度條（厚實、分段感） */
+.sq-bar {
+  position: relative; height: 14px; overflow: hidden;
+  background: var(--sq-cloud);
+  border: var(--sq-line-thin) solid var(--sq-ink); border-radius: 999px;
+}
+.sq-bar > i {
+  position: absolute; inset: 0 auto 0 0; display: block;
+  background: var(--sq-gold);
+  border-right: var(--sq-line-thin) solid var(--sq-ink);
+  background-image: repeating-linear-gradient(-45deg, transparent 0 6px, rgba(255,255,255,.35) 6px 10px);
+  transition: width 400ms var(--sq-ease);
+}
+.sq-bar--blue > i { background-color: var(--sq-blue); }
+
+/* 漫畫放射光芒（背景裝飾） */
+.sq-burst {
+  position: absolute; inset: -40%; z-index: 0; pointer-events: none;
+  background: repeating-conic-gradient(from 0deg, rgba(255,255,255,.16) 0 7deg, transparent 7deg 18deg);
+}
+/* 網點（halftone）裝飾 */
+.sq-dots {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .18;
+  background-image: radial-gradient(var(--sq-ink) 1.2px, transparent 1.4px);
+  background-size: 9px 9px;
+}
+
+/* 列表列（任務、提醒） */
+.sq-row {
+  display: flex; align-items: center; gap: 10px; width: 100%;
+  min-height: 48px; padding: 8px 10px;
+  background: var(--sq-paper); color: var(--sq-ink);
+  border: var(--sq-line-thin) solid var(--sq-ink); border-radius: var(--sq-r-sm);
+  font-family: var(--sq-font); font-size: var(--sq-fs-sm); font-weight: 700; text-align: left;
+  cursor: pointer;
+}
+.sq-row + .sq-row { margin-top: 6px; }
+.sq-row:hover { background: var(--sq-cloud); }
+.sq-row:focus-visible { outline: 3px solid var(--sq-blue); outline-offset: 2px; }
+.sq-row-icon {
+  flex: none; width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  font-size: 16px; border: var(--sq-line-thin) solid var(--sq-ink); border-radius: 8px; background: var(--sq-gold);
+}
+.sq-row-main { flex: 1; min-width: 0; }
+.sq-row-main b { display: block; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-row-main small { display: block; font-size: var(--sq-fs-xs); color: var(--sq-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sq-row-go { flex: none; font-weight: 900; }
+
+@media (prefers-reduced-motion: reduce) {
+  .sq-btn, .sq-bar > i { transition: none; }
+  .sq-btn:hover, .sq-btn:active { transform: none; }
+}

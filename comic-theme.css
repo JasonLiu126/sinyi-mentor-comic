@@ -1,0 +1,140 @@
+/* =========================================================
+   漫畫版全產品主題（canvas-comic）
+   - 2026-11-27 使用者指定：整個產品改成美式漫畫遊戲風，不保留 V4 木質／金色風格。
+   - 只改外觀：粗黑描邊、硬偏移陰影、Ink Navy 面板、Achievement Gold 按鈕、萬境城廣場背景。
+   - 不改任何選擇器的功能、DOM 或程式行為。載入順序：最後一支 CSS。
+   ========================================================= */
+
+/* ---------- 外殼與背景：萬境城公會廣場＋藍色壓色 ---------- */
+body { background: #0A1224 !important; }
+#app-shell {
+  background:
+    linear-gradient(180deg, rgba(23,104,229,.78) 0%, rgba(23,104,229,.86) 40%, rgba(15,79,181,.94) 100%),
+    url('./assets/squad/backgrounds/guild-plaza.jpg') center top / cover no-repeat,
+    var(--sq-blue) !important;
+  border-color: var(--sq-ink) !important;
+  font-family: var(--sq-font);
+}
+#app-shell::before { /* 網點 */
+  content: ""; position: absolute; inset: 0; z-index: 0; pointer-events: none; opacity: .10;
+  background-image: radial-gradient(#fff 1.2px, transparent 1.4px); background-size: 10px 10px;
+}
+#app-main-scroll { position: relative; z-index: 1; }
+
+/* ---------- HUD ---------- */
+#v4-hud { background: var(--sq-ink) !important; border-bottom: 3px solid #0A1224; box-shadow: 0 3px 0 rgba(10,18,36,.35); }
+.v4-hud-avatar { border-color: var(--sq-gold) !important; box-shadow: 0 0 0 3px #0A1224 !important; }
+.v4-hud-lv { background: var(--sq-gold) !important; color: var(--sq-ink) !important; border: 2px solid #0A1224 !important; font-family: var(--sq-font) !important; font-weight: 900; }
+.v4-chip { background: #fff !important; color: var(--sq-ink) !important; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224; font-weight: 900; }
+.v4-expbar { background: rgba(255,255,255,.18) !important; border: 1.5px solid #0A1224; }
+.v4-expbar i { background: var(--sq-gold) !important; }
+#v4-hud .ta-entry button, #v4-hud > button, .v4-hud-icon {
+  background: var(--sq-blue) !important; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224 !important; border-radius: 10px !important;
+}
+
+/* ---------- 底部導覽 ---------- */
+#bottom-navbar { background: var(--sq-ink) !important; border-top: 3px solid #0A1224 !important; box-shadow: 0 -3px 0 rgba(10,18,36,.35) !important; }
+#bottom-navbar > button { color: #C9D6F5 !important; font-family: var(--sq-font) !important; font-weight: 700; }
+#bottom-navbar > button[aria-current="page"] { color: var(--sq-gold) !important; }
+#bottom-navbar > button.v4-nav-center .v4-nav-orb {
+  background: var(--sq-gold) !important; border: 3px solid #0A1224 !important; box-shadow: 3px 3px 0 #0A1224 !important;
+}
+#bottom-navbar > button.v4-nav-center[aria-current="page"] .v4-nav-orb { box-shadow: 0 0 0 3px #fff, 3px 3px 0 3px #0A1224 !important; }
+
+/* ---------- 共用：卷軸面板 → 白色漫畫格 ---------- */
+.v4-parch {
+  background: #fff !important; color: var(--sq-ink) !important;
+  border: 3px solid var(--sq-ink) !important; border-radius: 14px !important;
+  box-shadow: 4px 4px 0 var(--sq-ink) !important;
+}
+
+/* ---------- 共用：按鈕 ---------- */
+.v4-btn-gold, .v4-confirm-class, .v5-btn {
+  background: var(--sq-gold) !important; color: var(--sq-ink) !important;
+  border: 3px solid var(--sq-ink) !important; border-radius: 12px !important;
+  box-shadow: 4px 4px 0 var(--sq-ink) !important; font-family: var(--sq-font) !important; font-weight: 900 !important; text-shadow: none !important;
+}
+.v4-btn-teal { background: var(--sq-blue) !important; color: #fff !important; border: 3px solid var(--sq-ink) !important; box-shadow: 4px 4px 0 var(--sq-ink) !important; }
+.v4-btn-red { background: var(--sq-red) !important; color: #fff !important; border: 3px solid var(--sq-ink) !important; box-shadow: 4px 4px 0 var(--sq-ink) !important; }
+.v4-btn-gold:active, .v4-btn-teal:active, .v4-btn-red:active, .v5-btn:active { transform: translate(3px, 3px) !important; box-shadow: 1px 1px 0 var(--sq-ink) !important; }
+
+/* ---------- 共用：標題（漫畫字：白字＋墨線＋硬陰影） ---------- */
+.v4-section-head h2, .v4-altar-head h2, .v4-quiz-top h2, .v4-serif {
+  font-family: var(--sq-font) !important; font-weight: 900 !important; letter-spacing: 1px;
+}
+.v4-section-head h2, .v4-altar-head h2, .v4-quiz-top h2 {
+  color: #fff !important; -webkit-text-stroke: 1px #0A1224; paint-order: stroke fill; text-shadow: 3px 3px 0 #0A1224 !important;
+}
+.v4-en { font-family: var(--sq-font) !important; font-weight: 900 !important; letter-spacing: 2px !important; }
+.v4-section-head small, .v4-altar-head small, .v4-quiz-top small {
+  display: inline-block; padding: 1px 8px; border-radius: 999px; color: var(--sq-ink) !important;
+  background: var(--sq-gold); border: 2px solid #0A1224; font-size: 10px !important; letter-spacing: 1px !important;
+}
+
+/* ---------- 共用：徽章 ---------- */
+.v4-badge { background: var(--sq-red) !important; border: 2px solid #0A1224 !important; }
+
+/* ---------- 共用：深色面板 → 漫畫格（粗墨線＋硬陰影） ---------- */
+.v4-frame, .v4-region, .v4-map-stage, .v4-report-card, .v4-strip, .v4-skill, .v4-altar-link, .v4-team, .v4-gallery,
+.v4-tower, .fl-search, .v4-altar, .v4-quest-card, .v4-hero-card, .v4-map-card, .v4-class-card, .v4-question-card,
+.v4-global-panel, .ff-panel, .mt-window, .ta-panel {
+  border-width: 3px !important; border-style: solid !important; border-color: #0A1224 !important;
+  border-radius: 14px !important;
+  box-shadow: 4px 4px 0 #0A1224 !important;
+}
+.v4-strip.is-locked, .v4-strip.is-hidden { box-shadow: 2px 2px 0 #0A1224 !important; }
+.lego-card, .lego-card-sm { border-color: #0A1224 !important; box-shadow: 3px 3px 0 #0A1224 !important; }
+.lego-btn { border-color: #0A1224 !important; box-shadow: 3px 3px 0 #0A1224 !important; }
+.font-pixel { font-family: var(--sq-font) !important; font-weight: 900 !important; letter-spacing: 1px; }
+
+/* ---------- 既有立繪（V4 職業圖）加漫畫墨線外框，暫時融入新畫風；正式重繪見 ASSET_MANIFEST ---------- */
+img[src*="assets/v4/class-"], .v4-hero {
+  filter: drop-shadow(2px 0 0 #0A1224) drop-shadow(-2px 0 0 #0A1224) drop-shadow(0 2px 0 #0A1224) drop-shadow(0 -2px 0 #0A1224) drop-shadow(3px 4px 0 rgba(10,18,36,.45)) !important;
+}
+img[src*="mentor_face"], img[src*="mentor-chibi"] { border: 3px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224; }
+
+/* ---------- 地圖：六角建築加墨線陰影、標籤漫畫化 ---------- */
+.v4-hex-shape { background: #56627F; filter: drop-shadow(3px 3px 0 #0A1224); }
+.v4-hex.is-fog .v4-hex-shape { background: #8A95B0 !important; opacity: .9; }
+.v4-hex.is-browse .v4-hex-shape { background: #7D8BAA !important; }
+.v4-hex-label { border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224; border-radius: 6px !important; }
+.v4-hex.is-fog .v4-hex-label { color: #56627F !important; background: #E3E8F5 !important; }
+.v4-map-player { border-color: var(--sq-gold) !important; box-shadow: 0 0 0 3px #0A1224, 3px 3px 0 3px #0A1224 !important; }
+
+/* ---------- 六段動畫舞台：漫畫放射光底（取代紫／暗色光暈） ---------- */
+.v5-screen { background-color: var(--sq-blue) !important; }
+.v5-summon .v5-screen, .v5-fusion .v5-screen, .v5-starup .v5-screen, .v5-quest .v5-screen, .v5-levelup .v5-screen, .v5-awaken .v5-screen {
+  background:
+    repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,.16) 0 7deg, transparent 7deg 18deg),
+    radial-gradient(70% 55% at 50% 45%, #4C9BFF 0%, var(--sq-blue) 55%, #0F4FB5 100%) !important;
+}
+.v5-fusion .v5-screen { background:
+    repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,.14) 0 7deg, transparent 7deg 18deg),
+    radial-gradient(70% 55% at 50% 45%, #B48CF0 0%, var(--sq-kiki) 60%, #4F2B8A 100%) !important; }
+.v5-starup .v5-screen, .v5-levelup .v5-screen { background:
+    repeating-conic-gradient(from 0deg at 50% 45%, rgba(255,255,255,.22) 0 7deg, transparent 7deg 18deg),
+    radial-gradient(70% 55% at 50% 45%, #FFE27A 0%, #F28B22 60%, #A9550A 100%) !important; }
+.v5-stage h2, .v5-stage h3, .v5-title { font-family: var(--sq-font) !important; font-weight: 900 !important; color: #fff !important; -webkit-text-stroke: 1px #0A1224; paint-order: stroke fill; text-shadow: 3px 3px 0 #0A1224 !important; }
+.v5-skip { background: #fff !important; color: var(--sq-ink) !important; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224 !important; font-weight: 900; }
+
+/* ---------- 彈窗外框 ---------- */
+.v4-quest-modal, #modal-gacha-reveal > div > div, #modal-change-route > div > div, #modal-task-action > div > div {
+  border: 3px solid #0A1224 !important; border-radius: 16px !important; box-shadow: 6px 6px 0 #0A1224 !important;
+}
+.v4-quest-modal > .v4-modal-close button { background: #fff !important; color: var(--sq-ink) !important; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224 !important; }
+#modal-gacha-reveal #gacha-reveal-heading { color: var(--sq-gold) !important; font-family: var(--sq-font) !important; }
+
+/* ---------- 2026-11-30：舊職業角色移除後的路線卡 ---------- */
+/* 推薦結果：上方已有「找到你的開發夥伴」大卡，開發之道卡不再重複放角色圖 */
+#card-recommendation.squad-awaken .v4-class-card.is-dev img { display: none !important; }
+.v4-class-card .v4-sal-icon {
+  display: flex; align-items: center; justify-content: center; width: 64px; height: 64px; margin: 10px auto 4px;
+  font-size: 34px; background: var(--sq-cloud); border: 3px solid #0A1224; border-radius: 50%; box-shadow: 3px 3px 0 #0A1224;
+}
+#card-recommendation.squad-awaken .v4-class-card.is-dev::after { content: none; }
+/* 夥伴預覽圖在小圓框裡以臉為中心 */
+.v4-hud-avatar { background-size: 190% !important; background-position: center 4% !important; background-color: var(--sq-cloud) !important; }
+.v4-map-player { background-size: 190% !important; background-position: center 4% !important; background-color: var(--sq-cloud) !important; }
+.v4-route-art { object-fit: cover; object-position: center 5%; background: var(--sq-cloud) !important; }
+/* 更換路線：已選列（金底）文字改深色 */
+.v4-route-row.bg-lego-yellow .v4-route-class, .v4-route-row.bg-lego-yellow .text-xs, .v4-route-row.bg-lego-yellow p, .v4-route-row.bg-lego-yellow span:not(.v4-sal-icon) { color: var(--sq-ink) !important; }

@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>改版前後對照</title>
+<style>
+  :root { --ink:#142343; --blue:#1768E5; --gold:#FFD13B; --cloud:#F5F7FF; }
+  body { margin:0; padding:16px; background:var(--cloud); color:var(--ink); font-family:"Noto Sans TC","Microsoft JhengHei",sans-serif; }
+  h1 { margin:0 0 4px; font-size:22px; }
+  p.note { margin:0 0 16px; font-size:13px; color:#56627F; }
+  h2 { margin:24px 0 8px; font-size:18px; display:flex; gap:8px; align-items:center; }
+  h2::before { content:""; width:10px; height:20px; background:var(--blue); border:2px solid var(--ink); transform:skewX(-12deg); }
+  .row { display:grid; grid-template-columns:repeat(auto-fit, minmax(150px, 1fr)); gap:12px; margin-bottom:12px; }
+  figure { margin:0; background:#fff; border:3px solid var(--ink); border-radius:12px; box-shadow:4px 4px 0 var(--ink); padding:6px; }
+  figure img { display:block; width:100%; height:auto; border-radius:6px; }
+  figcaption { font-size:12px; font-weight:900; padding:6px 2px 0; }
+  .before figcaption::before { content:"改版前 "; color:#B8472F; }
+  .after figcaption::before { content:"改版後 "; color:var(--blue); }
+</style>
+</head>
+<body>
+<h1>信義新星 Character-driven UI V1.0：改版前後對照</h1>
+<p class="note">本機實測（2026-11-27）。同一組測驗作答（PM 一鍵填完）。改版前＝main @ be78f1c，改版後＝redesign/character-ui-v1。角色圖為從五人合圖裁切的暫用預覽。</p>
+
+<h2>1. APP 開場</h2>
+<div class="row">
+  <figure class="before"><img src="screens/before-360-open.jpg" alt=""><figcaption>360</figcaption></figure>
+  <figure class="after"><img src="screens/after-360-open.jpg" alt=""><figcaption>360</figcaption></figure>
+  <figure class="before"><img src="screens/before-390-open.jpg" alt=""><figcaption>390</figcaption></figure>
+  <figure class="after"><img src="screens/after-390-open.jpg" alt=""><figcaption>390</figcaption></figure>
+  <figure class="before"><img src="screens/before-430-open.jpg" alt=""><figcaption>430</figcaption></figure>
+  <figure class="after"><img src="screens/after-430-open.jpg" alt=""><figcaption>430</figcaption></figure>
+</div>
+<p class="note">改版前沒有開場封面，打開直接進入測驗第 1 題。</p>
+
+<h2>2. 測評推薦結果</h2>
+<div class="row">
+  <figure class="before"><img src="screens/before-360-result.jpg" alt=""><figcaption>360</figcaption></figure>
+  <figure class="after"><img src="screens/after-360-result.jpg" alt=""><figcaption>360（上半）</figcaption></figure>
+  <figure class="after"><img src="screens/after-360-result-bottom.jpg" alt=""><figcaption>360（下半：原有元件保留）</figcaption></figure>
+  <figure class="before"><img src="screens/before-390-result.jpg" alt=""><figcaption>390</figcaption></figure>
+  <figure class="after"><img src="screens/after-390-result.jpg" alt=""><figcaption>390（上半）</figcaption></figure>
+  <figure class="after"><img src="screens/after-390-result-bottom.jpg" alt=""><figcaption>390（下半）</figcaption></figure>
+  <figure class="before"><img src="screens/before-430-result.jpg" alt=""><figcaption>430</figcaption></figure>
+  <figure class="after"><img src="screens/after-430-result.jpg" alt=""><figcaption>430</figcaption></figure>
+</div>
+
+<h2>3. 首頁 Dashboard（主城）</h2>
+<div class="row">
+  <figure class="before"><img src="screens/before-360-home.jpg" alt=""><figcaption>360</figcaption></figure>
+  <figure class="after"><img src="screens/after-360-home.jpg" alt=""><figcaption>360（首屏）</figcaption></figure>
+  <figure class="after"><img src="screens/after-360-home-bottom.jpg" alt=""><figcaption>360（下捲）</figcaption></figure>
+  <figure class="before"><img src="screens/before-390-home.jpg" alt=""><figcaption>390</figcaption></figure>
+  <figure class="after"><img src="screens/after-390-home.jpg" alt=""><figcaption>390（首屏）</figcaption></figure>
+  <figure class="after"><img src="screens/after-390-home-bottom.jpg" alt=""><figcaption>390（下捲）</figcaption></figure>
+  <figure class="before"><img src="screens/before-430-home.jpg" alt=""><figcaption>430</figcaption></figure>
+  <figure class="after"><img src="screens/after-430-home.jpg" alt=""><figcaption>430（首屏）</figcaption></figure>
+</div>
+</body>
+</html>
