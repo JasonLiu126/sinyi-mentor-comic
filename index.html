@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./anim-v5.css?v=c1">
   <link rel="stylesheet" href="./design-tokens.css?v=sq1">
   <link rel="stylesheet" href="./components.css?v=sq1">
-  <link rel="stylesheet" href="./squad-theme.css?v=sq1">
+  <link rel="stylesheet" href="./squad-theme.css?v=sq8">
   <link rel="stylesheet" href="./comic-theme.css?v=c1">
 </head>
 <body class="bg-slate-900 font-sans text-slate-900 select-none antialiased min-h-screen flex items-center justify-center p-0 sm:p-2">
@@ -61,63 +61,25 @@
       <!-- SCREEN 0: 新手適性測驗 (測驗完成後將永久隱藏)              -->
       <!-- ======================================================== -->
       <section id="screen-quiz-flow" class="space-y-3">
-        <!-- 說明提示橫幅 -->
-        <div class="bg-gradient-to-r from-lego-yellow to-amber-300 p-3 rounded-2xl lego-card text-slate-900 space-y-1">
-          <div class="flex items-center justify-between">
-            <span class="font-pixel text-[9px] bg-slate-900 text-white px-2 py-0.5 rounded">APTITUDE TEST</span>
-            <span class="text-[10px] font-bold text-amber-950">官方雙軌風格測評</span>
+        <div id="quiz-container">
+          <div class="quiz-progress">
+            <span id="quiz-qnum-badge">第 1 題／共 13 題</span>
+            <progress id="quiz-progress-bar" max="13" value="1" aria-label="適性測驗進度"></progress>
           </div>
-          <h2 class="text-xs font-black">新人適性啟航：找出最適合你的業務起跑線</h2>
-          <p class="text-[10px] text-slate-700 leading-relaxed">
-            透過 6 道情境選填題，精算推薦最符合你直覺的「開發起步路線」與「銷售起步路線」，完成後即可解鎖正式任務主頁與各大功能！
-          </p>
-        </div>
-
-        <!-- 測驗卡片容器 -->
-        <div id="quiz-container" class="bg-white p-3.5 rounded-2xl lego-card space-y-3">
-          <div class="flex justify-between items-center text-xs">
-            <span id="quiz-qnum-badge" class="font-pixel text-[9px] bg-lego-blue text-white px-2 py-0.5 rounded">第 1 題／共 13 題</span>
-            <span id="quiz-type-label" class="text-[11px] font-bold text-slate-500">開發｜啟動意願排序題</span>
+          <div class="quiz-question">
+            <span id="quiz-answer-mode" class="quiz-answer-mode"></span>
+            <h2 id="quiz-question-title" tabindex="-1"></h2>
+            <p id="quiz-question-hint"></p>
           </div>
-
-          <div class="w-full bg-slate-200 h-2 rounded-full overflow-hidden border border-slate-400">
-            <div id="quiz-progress-bar" class="bg-lego-green h-full w-[16.6%] transition-all duration-300"></div>
+          <div id="quiz-options-area" role="group" aria-labelledby="quiz-question-title" aria-describedby="quiz-question-hint"></div>
+          <div id="quiz-sort-footer" class="hidden">
+            <span id="sort-progress-text" aria-live="polite"></span>
           </div>
-
-          <div>
-            <p id="quiz-question-title" class="text-xs font-black text-slate-900 leading-snug">
-              你剛到分店第一週，店長請你開始找屋主。下面 5 種做法，你最想先試哪 2 種？
-            </p>
-            <p id="quiz-question-hint" class="text-[10px] text-slate-500 mt-0.5">
-              可點擊按鈕右側「▲ / ▼」上下微調，或直接拖曳調整排序。
-            </p>
+          <div class="quiz-navigation">
+            <button type="button" id="btn-prev-q" onclick="navigateQuiz(-1)">上一題</button>
+            <button type="button" id="btn-next-q" onclick="navigateQuiz(1)">下一題</button>
           </div>
-          
-          <!-- 選項清單區域 (第 1、4 題拖曳排序無第X名標籤) -->
-          <div id="quiz-options-area" class="space-y-2 text-xs font-bold"></div>
-
-          <!-- 排序題底部進度與重設 -->
-          <div id="quiz-sort-footer" class="flex justify-between items-center pt-1 border-t border-slate-100 hidden">
-            <span id="sort-progress-text" class="text-[10px] text-slate-500 font-bold">由上至下依序為優先順序</span>
-            <button onclick="resetCurrentQuestionSort()" class="text-[10px] font-bold text-lego-red hover:underline flex items-center gap-0.5">
-              <span>↺</span> 恢復預設
-            </button>
-          </div>
-
-          <!-- 上下題切換按鈕列 -->
-          <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
-            <button id="btn-prev-q" onclick="navigateQuiz(-1)" class="px-3 py-1.5 rounded-xl border-2 border-slate-800 bg-slate-100 text-slate-700 font-bold text-xs lego-btn disabled:opacity-40 disabled:pointer-events-none">
-              ← 上一題
-            </button>
-            <div class="flex items-center gap-1">
-              <button onclick="autoFillRemainingQuestions()" class="text-[9px] bg-slate-100 border border-slate-400 text-slate-600 px-2 py-1 rounded font-bold hover:bg-slate-200">
-                ⚡ PM 一鍵填完
-              </button>
-              <button id="btn-next-q" onclick="navigateQuiz(1)" class="px-4 py-1.5 rounded-xl border-2 border-slate-900 bg-lego-yellow text-slate-900 font-black text-xs lego-btn">
-                下一題 →
-              </button>
-            </div>
-          </div>
+          <button type="button" onclick="autoFillRemainingQuestions()" hidden>PM 一鍵填完</button>
         </div>
 
         <!-- 建議雙軌風格卡片 (即時計算呈現) -->
@@ -994,13 +956,13 @@
     </div>
 
     <!-- 更換路線彈窗 (Change Route Modal) -->
-    <div id="modal-change-route" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-end sm:items-center justify-center p-0 sm:p-4">
-      <div class="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl border-4 border-slate-900 p-4 space-y-3 lego-card max-h-[85vh] overflow-y-auto">
-        <div class="flex justify-between items-center pb-2 border-b-2 border-slate-200">
-          <h3 id="route-modal-title" class="text-xs font-black text-slate-900">更換起步路線</h3>
-          <button onclick="closeModal('modal-change-route')" class="text-slate-400 hover:text-slate-900 font-black text-lg p-1">✕</button>
+    <div id="modal-change-route" class="absolute inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center" role="dialog" aria-modal="true" aria-labelledby="route-modal-title">
+      <div class="route-picker-panel">
+        <div class="route-picker-header">
+          <h3 id="route-modal-title" tabindex="-1">更換起步路線</h3>
+          <button type="button" class="route-picker-close" onclick="closeModal('modal-change-route')" aria-label="關閉更換路線">×</button>
         </div>
-        <div id="route-options-list" class="space-y-2 text-xs">
+        <div id="route-options-list">
           <!-- 動態注入各風格選項 -->
         </div>
       </div>
@@ -1172,7 +1134,7 @@
   </div>
   <script src="./character-policy.js?v=abb28819c7b7"></script>
   <script src="./evolution-data.js?v=7134410a7f47"></script>
-  <script src="./app.js?v=c1"></script>
+  <script src="./app.js?v=sq7"></script>
   <script src="./family.js?v=bf0ee59a3545"></script>
   <script src="./super-sales.js?v=8eeb18e57d8f"></script>
   <script src="./cabinet-carousel.js?v=4f619899df19"></script>
@@ -1182,7 +1144,7 @@
   <script src="./mentor-content.js?v=5bc450a4948e"></script>
   <script src="./mentor-float.js?v=5b0843a4ec9a"></script>
   <script src="./route-profiles.js?v=b7af34db0ffc"></script>
-  <script src="./formal-features.js?v=a3a608a12c19"></script>
+  <script src="./formal-features.js?v=sq5"></script>
   <script src="./manager-tasks.js?v=c1"></script>
 <script src="./formal-pages-training.js?v=cb215507bffd"></script>
 <script src="./formal-pages.js?v=d1862fd8eb1a"></script>
@@ -1197,15 +1159,15 @@
 <script src="./handbook-v4.js?v=c1"></script>
 <script src="./showcase-v4.js?v=c1"></script>
 <script src="./academy-v4.js?v=c1"></script>
-<script src="./global-v4.js?v=c1"></script>
+<script src="./global-v4.js?v=sq7"></script>
 <script src="./trip-catalog.local.js" onerror="this.remove()"></script>
 <script src="./content-v4.js?v=r1125m"></script>
 <script src="./task-verify-v4.js?v=r1125m"></script>
 <script src="./notify-v4.js?v=r1125m"></script>
-<script src="./anim-v5.js?v=c1"></script>
-<script src="./squad-characters.js?v=sq1"></script>
+<script src="./anim-v5.js?v=sq6"></script>
+<script src="./squad-characters.js?v=sq2"></script>
 <script src="./character-dialogues.js?v=sq1"></script>
-<script src="./character-assets.js?v=sq1"></script>
-<script src="./squad-ui.js?v=sq1"></script>
+<script src="./character-assets.js?v=sq2"></script>
+<script src="./squad-ui.js?v=sq7"></script>
 </body>
 </html>

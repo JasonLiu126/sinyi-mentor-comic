@@ -1,15 +1,17 @@
 /* =========================================================
    Character-driven UI V1.0：三個核心畫面
-   1. APP 開場封面（五人集結）
-   2. 測評推薦結果：「找到你的開發夥伴！」
+   1. APP 開場封面、示範登入與載入
+   2. 開發與銷售夥伴的推薦結果、銷售路線選單
    3. 首頁 Dashboard（主城）：成長狀態／今日陪伴／情境提醒／今日任務／下一步行動
    - 沿用 V4 的包裝方式：只「讀」既有資料、包裝既有畫面函式，原本行為照常執行。
    - 不改測評計分、推薦結果、任務、EXP、遊戲幣、收藏、銷售雙軌與任何既有存檔。
-   - 新增的唯一儲存：sessionStorage「squad-splash-seen」（本次分頁看過封面就不再顯示）。
+   - sessionStorage 記住本次分頁是否完成示範登入。
      不使用 sinyi- 前綴，示範新人切換不會打包它。
    - 回滾：index.html 移除本檔與 squad-*.js／*.css 引用即可回到原畫面。
    ========================================================= */
-const SQUAD_SPLASH_KEY = 'squad-splash-seen';
+const SQUAD_SPLASH_KEY = 'squad-demo-login-v1';
+const SQUAD_REMEMBER_KEY = 'squad-remember-demo-v1';
+const SQUAD_DEMO_ACCOUNT = { username: 'demo', password: 'Sinyi1234' };
 const squadReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const squadEsc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function squadSafe(fn, fallback) { try { const v = fn(); return v === undefined || v === null ? fallback : v; } catch { return fallback; } }
@@ -28,72 +30,315 @@ function squadSplashSeen() {
 function squadShowSplash() {
   const shell = document.getElementById('app-shell');
   if (!shell || document.getElementById('squad-splash') || squadSplashSeen()) return;
-  const names = SQUAD_CHARACTERS.map(c => `<li style="--sq-c:${c.color}"><b>${squadEsc(c.name)}</b><small>${squadEsc(c.role)}</small></li>`).join('');
   const el = document.createElement('div');
   el.id = 'squad-splash';
   el.className = 'sq-scope';
   el.setAttribute('role', 'dialog');
   el.setAttribute('aria-modal', 'true');
   el.setAttribute('aria-labelledby', 'squad-splash-title');
-  el.innerHTML = `<div class="sq-burst" aria-hidden="true"></div><div class="sq-dots" aria-hidden="true"></div>
-    <div class="squad-splash-inner">
-      <span class="sq-badge sq-badge--gold squad-splash-kicker">${squadEsc(SQUAD_WORLD.city)}・${squadEsc(SQUAD_WORLD.guild)}</span>
-      <h1 id="squad-splash-title" class="squad-splash-logo">${squadEsc(SQUAD_WORLD.appName)}</h1>
-      <p class="squad-splash-tag">${squadEsc(SQUAD_WORLD.tagline)}</p>
-      <div class="squad-splash-group" role="img" aria-label="五位開發夥伴集結：巴洛、奇洛、露米、琪克、雷克">${
-        ['barlow', 'rex', 'kiki', 'kiro', 'lumi'].map(id => `<img class="is-${id}" src="${squadEsc(squadAsset(id).src)}" alt="">`).join('')
-      }${squadAsset('barlow').isPreview ? '<span class="sq-preview-tag" title="從五人合圖裁切的暫用預覽，非正式素材">預覽素材・合圖裁切</span>' : ''}</div>
-      <ul class="squad-splash-names" aria-label="開發夥伴">${names}</ul>
-      <button type="button" class="sq-btn sq-btn--lg sq-btn--block squad-splash-go">開始冒險 ▶</button>
-      <p class="squad-splash-note">你是小隊的第六位成員</p>
-    </div>`;
-  const plaza = squadAsset('plaza').src;
-  if (plaza) { el.classList.add('has-plaza'); el.style.backgroundImage = "url('" + plaza + "')"; }
+  el.innerHTML = `<h1 id="squad-splash-title" class="squad-splash-cover">
+      <img src="${squadEsc(squadAsset('cover').src)}" alt="${squadEsc(SQUAD_WORLD.appName)}" width="450" height="800" fetchpriority="high">
+    </h1>
+    <div class="squad-splash-action">
+      <button type="button" class="squad-entry-button squad-splash-go" aria-haspopup="dialog">
+        <span class="squad-entry-mark" aria-hidden="true"></span><span>開始冒險</span>
+      </button>
+    </div>
+    <dialog class="squad-login" aria-labelledby="squad-login-title">
+      <header class="squad-login-header">
+        <h2 id="squad-login-title">冒險者登入</h2>
+        <button type="button" class="squad-login-close" aria-label="關閉登入">×</button>
+      </header>
+      <form class="squad-login-form">
+        <label>帳號<input name="username" autocomplete="off" autocapitalize="none" spellcheck="false" required autofocus></label>
+        <div class="squad-password-field">
+          <label for="squad-demo-password">密碼</label>
+          <div class="squad-password-control">
+            <input id="squad-demo-password" name="password" type="password" autocomplete="off" aria-describedby="squad-login-error" required>
+            <button type="button" class="squad-password-toggle" aria-label="顯示密碼" aria-controls="squad-demo-password" aria-pressed="false">
+              <span class="squad-password-eye" aria-hidden="true"></span>
+            </button>
+          </div>
+        </div>
+        <label class="squad-login-remember"><input type="checkbox" name="remember">記住帳號和密碼</label>
+        <p id="squad-login-error" class="squad-login-error" role="alert"></p>
+        <button type="submit" class="squad-entry-button squad-login-submit">登入</button>
+        <dl class="squad-login-demo">
+          <div><dt>測試帳號</dt><dd>${squadEsc(SQUAD_DEMO_ACCOUNT.username)}</dd></div>
+          <div><dt>測試密碼</dt><dd>${squadEsc(SQUAD_DEMO_ACCOUNT.password)}</dd></div>
+        </dl>
+      </form>
+      <section class="squad-login-loading" hidden>
+        <p class="squad-loading-status" role="status" tabindex="-1">正在載入適性測驗…</p>
+        <div class="squad-loading-caption"><span>Loading</span><span class="squad-loading-percent" aria-hidden="true">0%</span></div>
+        <progress class="squad-loading-bar" max="100" value="0" aria-label="適性測驗載入進度"></progress>
+      </section>
+      <section class="squad-quiz-intro" hidden>
+        <p>接下來有 <strong>${officialQuestions.length} 題</strong>工作情境。你的答案會用來推薦適合你的<strong>開發路線（找屋主）</strong>與<strong>銷售路線（找買方）</strong>，並配對陪你起步的夥伴。</p>
+        <p>依照直覺選出你會採取的做法。有些題目會請你排出前兩名，有些可以複選。沒有標準答案。</p>
+        <button type="button" class="squad-entry-button squad-login-submit">開始測驗</button>
+      </section>
+    </dialog>`;
+  const blocked = Array.from(shell.children).filter(child => !child.inert);
+  blocked.forEach(child => { child.inert = true; });
   shell.appendChild(el);
-  const close = () => {
-    try { sessionStorage.setItem(SQUAD_SPLASH_KEY, '1'); } catch { /* 無法存就只關閉 */ }
-    document.removeEventListener('keydown', onKey);
+  const start = el.querySelector('.squad-splash-go');
+  const dialog = el.querySelector('.squad-login');
+  const form = dialog.querySelector('form');
+  const { username, password, remember } = form.elements;
+  const error = dialog.querySelector('.squad-login-error');
+  const dismiss = dialog.querySelector('.squad-login-close');
+  const loading = dialog.querySelector('.squad-login-loading');
+  const intro = dialog.querySelector('.squad-quiz-intro');
+  const startTest = intro.querySelector('button');
+  const togglePassword = dialog.querySelector('.squad-password-toggle');
+  const setPasswordVisible = visible => {
+    password.type = visible ? 'text' : 'password';
+    togglePassword.setAttribute('aria-pressed', String(visible));
+    togglePassword.setAttribute('aria-label', visible ? '隱藏密碼' : '顯示密碼');
+  };
+  const clearError = () => {
+    error.textContent = '';
+    password.removeAttribute('aria-invalid');
+  };
+
+  start.addEventListener('click', () => {
+    form.reset();
+    setPasswordVisible(false);
+    clearError();
+    remember.checked = squadSafe(() => localStorage.getItem(SQUAD_REMEMBER_KEY) === '1', false);
+    if (remember.checked) {
+      username.value = SQUAD_DEMO_ACCOUNT.username;
+      password.value = SQUAD_DEMO_ACCOUNT.password;
+    }
+    dialog.showModal();
+    username.focus();
+  });
+  togglePassword.addEventListener('click', () => setPasswordVisible(password.type === 'password'));
+  dismiss.addEventListener('click', () => dialog.close());
+  dialog.addEventListener('cancel', event => { if (form.hidden) event.preventDefault(); });
+  dialog.addEventListener('close', () => { if (!form.hidden) start.focus({ preventScroll: true }); });
+  form.addEventListener('input', clearError);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    if (form.hidden) return;
+    if (username.value.trim() !== SQUAD_DEMO_ACCOUNT.username || password.value !== SQUAD_DEMO_ACCOUNT.password) {
+      error.textContent = '帳號或密碼有誤，請使用下方的測試帳密。';
+      password.setAttribute('aria-invalid', 'true');
+      password.focus();
+      return;
+    }
+
+    // 固定示範帳號只需記錄偏好；輸入值不寫入瀏覽器儲存。
+    squadSafe(() => remember.checked
+      ? localStorage.setItem(SQUAD_REMEMBER_KEY, '1')
+      : localStorage.removeItem(SQUAD_REMEMBER_KEY));
+    form.reset();
+    form.hidden = true;
+    dismiss.hidden = true;
+    loading.hidden = false;
+    dialog.querySelector('h2').textContent = '準備進入試煉';
+    loading.querySelector('.squad-loading-status').focus();
+    squadLoadAptitude(loading, () => {
+      loading.hidden = true;
+      dialog.querySelector('h2').textContent = '適性測驗說明';
+      intro.hidden = false;
+      startTest.focus();
+    });
+  });
+  startTest.addEventListener('click', () => {
+    try { sessionStorage.setItem(SQUAD_SPLASH_KEY, '1'); } catch { /* 此分頁仍可繼續 */ }
+    dialog.close();
+    blocked.forEach(child => { child.inert = false; });
+    el.inert = true;
+    formalQuizOpen();
     if (squadReduced()) { el.remove(); return; }
     el.classList.add('is-leaving');
     setTimeout(() => el.remove(), 260);
-  };
-  const onKey = e => { if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); close(); } };
-  el.querySelector('.squad-splash-go').addEventListener('click', close);
-  document.addEventListener('keydown', onKey);
-  setTimeout(() => el.querySelector('.squad-splash-go')?.focus({ preventScroll: true }), 50);
+  });
+  el.addEventListener('keydown', event => {
+    if (event.key === 'Tab' && !dialog.open) {
+      event.preventDefault();
+      start.focus({ preventScroll: true });
+    }
+  });
+  el.tabIndex = -1;
+  el.focus({ preventScroll: true });
+}
+
+function squadLoadAptitude(loading, onDone) {
+  const progress = loading.querySelector('progress');
+  const caption = loading.querySelector('.squad-loading-percent');
+  const started = performance.now();
+  const duration = 1900;
+  function update(now) {
+    const percent = Math.min(100, Math.floor((now - started) * 100 / duration));
+    if (progress.value !== percent) {
+      progress.value = percent;
+      caption.textContent = `${percent}%`;
+    }
+    if (percent < 100) requestAnimationFrame(update);
+    else setTimeout(onDone, 180);
+  }
+  requestAnimationFrame(update);
 }
 
 /* ---------- 2. 測評推薦結果 ---------- */
+let squadSalesArtwork;
+function squadLoadSalesArtwork() {
+  if (!squadSalesArtwork) {
+    squadSalesArtwork = (async () => {
+      const image = new Image();
+      image.src = squadAsset('salesLineup').src;
+      await image.decode();
+      const canvas = document.createElement('canvas');
+      const { width, height } = image;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext('2d', { willReadFrequently: true });
+      ctx.drawImage(image, 0, 0);
+      const pixels = ctx.getImageData(0, 0, width, height);
+      const data = pixels.data;
+      const queue = new Uint32Array(width * height);
+      let count = 0;
+      // 只清除和圖邊相連的淺色底，角色輪廓內的眼白及服裝維持不透明。
+      function clearBackground(pixel) {
+        const offset = pixel * 4;
+        const min = Math.min(data[offset], data[offset + 1], data[offset + 2]);
+        const max = Math.max(data[offset], data[offset + 1], data[offset + 2]);
+        if (!data[offset + 3] || min < 225 || max - min > 22) return;
+        data[offset + 3] = 0;
+        queue[count++] = pixel;
+      }
+      for (let x = 0; x < width; x++) {
+        clearBackground(x);
+        clearBackground((height - 1) * width + x);
+      }
+      for (let y = 0; y < height; y++) {
+        clearBackground(y * width);
+        clearBackground(y * width + width - 1);
+      }
+      // 阿拓兩腳之間的白底被輪廓包住，從該處把底色一起清除。
+      clearBackground(700 * width + 735);
+      for (let index = 0; index < count; index++) {
+        const pixel = queue[index];
+        const x = pixel % width;
+        if (x > 0) clearBackground(pixel - 1);
+        if (x < width - 1) clearBackground(pixel + 1);
+        if (pixel >= width) clearBackground(pixel - width);
+        if (pixel < width * (height - 1)) clearBackground(pixel + width);
+      }
+      ctx.putImageData(pixels, 0, 0);
+      return canvas;
+    })();
+  }
+  return squadSalesArtwork;
+}
+
+async function squadPaintSalesCharacter(canvas, code) {
+  try {
+    const image = await squadLoadSalesArtwork();
+    if (!canvas.isConnected) return;
+    const left = { A: 0, B: 492, C: 980, D: 1426 }[code];
+    canvas.getContext('2d').drawImage(image, left, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+    canvas.dataset.ready = 'true';
+  } catch {
+    canvas.classList.add('is-fallback');
+  }
+}
+
 function squadRenderFound() {
-  const card = document.getElementById('card-recommendation');
   const block = document.getElementById('v4-awaken');
-  if (!card || !block) return;
-  card.classList.add('squad-awaken');
-  const code = squadSafe(() => currentSelectedDevCode, 'A');
-  const c = squadForDevCode(code);
-  block.querySelector('.squad-found')?.remove();
-  if (!c) return;
-  const devName = squadSafe(() => devStyleDefinitions[code].name, '');
-  block.style.setProperty('--sq-c', c.color);
-  const plaza = squadAsset('plaza').src;
-  if (plaza) block.style.backgroundImage = "linear-gradient(180deg, rgba(23,104,229,.35) 0%, rgba(23,104,229,.88) 38%, #1768E5 62%), url('" + plaza + "')";
-  const found = document.createElement('div');
-  found.className = 'squad-found sq-scope';
-  found.style.setProperty('--sq-c', c.color);
-  found.style.setProperty('--sq-c-ink', c.colorInk);
-  found.innerHTML = `<div class="squad-found-head"><span class="sq-badge sq-badge--gold">開發夥伴配對</span><h2>找到你的開發夥伴！</h2></div>
-    <div class="squad-found-card">
-      <div class="squad-found-art"><div class="sq-burst" aria-hidden="true"></div>${squadArtHTML(c.id, { alt: `${c.name}（${c.role}）` })}</div>
-      <div class="squad-found-info">
-        <b class="squad-found-name">${squadEsc(c.name)}<small>${squadEsc(c.en)}</small></b>
-        <span class="squad-found-role">${squadEsc(c.role)}</span>
-        <p>${squadEsc(c.trait)}</p>
-        <small class="squad-found-route">對應開發路線：${squadEsc(devName)}</small>
-      </div>
+  const devCode = currentSelectedDevCode === 'E' ? 'D' : currentSelectedDevCode;
+  const salCode = currentSelectedSalCode;
+  const dev = squadForDevCode(devCode);
+  const sal = squadForSalCode(salCode);
+  if (!block || !dev || !sal) return;
+
+  const pair = {
+    dev: { ...dev, lane: '開發', route: devStyleDefinitions[devCode], quote: squadLine(dev.id, 'result'),
+      art: `<img src="${squadEsc(squadAsset(dev.id).src)}" alt="">` },
+    sal: { ...sal, lane: '銷售', route: salStyleDefinitions[salCode],
+      art: `<canvas class="squad-duo-sales is-${salCode.toLowerCase()}" width="535" height="802" aria-hidden="true"></canvas>` }
+  };
+  block.innerHTML = `<section class="squad-duo sq-scope" aria-labelledby="squad-duo-title">
+    <header class="squad-duo-heading"><h2 id="squad-duo-title" tabindex="-1">你的雙路線夥伴</h2><p>點擊角色查看介紹</p></header>
+    <div class="squad-duo-stage">
+      ${Object.entries(pair).map(([key, character]) => `<button type="button" class="squad-duo-character is-${key}" data-profile="${key}" aria-haspopup="dialog" aria-label="查看${squadEsc(character.name)}的角色介紹">
+        <span class="squad-duo-art">${character.art}</span>
+        <span class="squad-duo-caption" style="--duo-accent:${character.color}">
+          <small>${character.lane}</small><strong>${squadEsc(character.name)}</strong><span>${squadEsc(character.route.name)}</span>
+        </span>
+      </button>`).join('')}
     </div>
-    <div class="sq-bubble sq-bubble--up squad-found-say"><span class="sq-bubble-name">${squadEsc(c.name)}</span>${squadEsc(squadLine(c.id, 'result'))}<span class="sq-bubble-note">台詞暫定</span></div>`;
-  const title = block.querySelector('.v4-awaken-title');
-  if (title) title.replaceWith(found); else block.prepend(found);
+    <div class="squad-duo-actions">
+      <button type="button" class="sq-btn" data-route="dev">更換開發夥伴</button>
+      <button type="button" class="sq-btn" data-route="sal">更換銷售夥伴</button>
+    </div>
+    <button type="button" class="v4-back-to-quiz" onclick="v4BackToQuestions()">返回上一題</button>
+  </section>
+  <dialog class="squad-login squad-duo-profile" aria-labelledby="squad-duo-profile-title">
+    <header class="squad-login-header">
+      <h2 id="squad-duo-profile-title"></h2>
+      <button type="button" class="squad-login-close" aria-label="關閉角色介紹">×</button>
+    </header>
+    <div class="squad-duo-bio"></div>
+  </dialog>`;
+  squadPaintSalesCharacter(block.querySelector('.squad-duo-sales'), salCode);
+  const profile = block.querySelector('.squad-duo-profile');
+  profile.querySelector('button').onclick = () => profile.close();
+  block.querySelectorAll('[data-profile]').forEach(button => {
+    button.onclick = () => {
+      const character = pair[button.dataset.profile];
+      profile.querySelector('h2').textContent = character.name;
+      profile.querySelector('.squad-duo-bio').innerHTML = `
+        <p class="squad-duo-bio-role">${character.lane} · ${squadEsc(character.route.name)}</p>
+        <blockquote>「${squadEsc(character.quote)}」</blockquote>
+        <p>${squadEsc(character.trait)}</p>
+        <p>${squadEsc(character.guidance || character.route.desc)}</p>`;
+      profile.showModal();
+    };
+  });
+  block.querySelectorAll('[data-route]').forEach(button => {
+    button.onclick = () => openChangeRouteModal(button.dataset.route);
+  });
+}
+
+function squadSalesPortrait(character) {
+  return `<span class="squad-sales-portrait" style="--sq-portrait-x:${character.portraitX};--sq-sales-color:${character.color}" aria-hidden="true"></span>`;
+}
+
+const SQUAD_ROUTE_PORTRAITS = {
+  dev: { A: '7% 3%', B: '30% 16%', C: '76% 29%', D: '54% 54%', F: '97% 4%' },
+  sal: { A: '8% 0%', B: '36% 6%', C: '65.5% 5%', D: '97% 10%' }
+};
+function squadRouteOptionContent(type, code, route, selected) {
+  const character = type === 'dev' ? squadForDevCode(code) : squadForSalCode(code);
+  const position = SQUAD_ROUTE_PORTRAITS[type][code];
+  return `<span class="route-picker-portrait is-${type}" style="--route-portrait-position:${position};--route-color:${character.color}" aria-hidden="true"></span>
+    <span class="route-picker-copy">
+      <span class="route-picker-name"><strong>${squadEsc(character.name)}</strong>${selected ? '<span class="route-picker-selected">已選</span>' : ''}</span>
+      <span class="route-picker-type">${squadEsc(route.name)}</span>
+      <span class="route-picker-description">${squadEsc(character.guidance || route.desc)}</span>
+    </span>`;
+}
+
+function squadSalesRoster() {
+  const profiles = Object.entries(SQUAD_SALES_CHARACTERS).map(([code, character]) => `
+    <li class="squad-sales-profile">
+      ${squadSalesPortrait(character)}
+      <div>
+        <h3>${squadEsc(character.name)} <small>${squadEsc(salStyleDefinitions[code].name)}</small></h3>
+        <p class="squad-sales-quote">「${squadEsc(character.quote)}」</p>
+        <p>${squadEsc(character.trait)}</p>
+        <p>${squadEsc(character.guidance)}</p>
+      </div>
+    </li>`).join('');
+  return `<details class="sq-panel squad-sales-roster">
+    <summary>銷售夥伴介紹</summary>
+    <img class="squad-sales-lineup" src="${squadEsc(squadAsset('salesLineup').src)}" alt="由左至右：岑朵、阿拓、沐可、溫叔" width="1961" height="802" loading="lazy">
+    <ul>${profiles}</ul>
+  </details>`;
 }
 
 /* ---------- 3. 首頁 Dashboard ---------- */
@@ -128,6 +373,8 @@ function squadBuildDash() {
         <button type="button" class="sq-bubble squad-buddy-say" id="squad-buddy-say" aria-live="polite" title="換一句"></button>
       </div>
     </section>
+
+    ${squadSalesRoster()}
 
     <section class="squad-next" id="squad-next" aria-label="下一步行動">
       <div class="sq-panel-title squad-next-title"><b>下一步行動</b></div>
@@ -194,7 +441,9 @@ function squadRenderDash() {
   const dev = squadSafe(() => v4DevCode(), 'A');
   const sal = squadSafe(() => v4SalCode(), 'D');
   set('squad-dev-route', squadSafe(() => devStyleDefinitions[dev].name, '—'));
-  set('squad-sal-route', squadSafe(() => salStyleDefinitions[sal].name, '—'));
+  const salesPartner = squadForSalCode(sal);
+  const salesRoute = squadSafe(() => salStyleDefinitions[sal].name, '—');
+  set('squad-sal-route', salesPartner ? `${salesPartner.name} · ${salesRoute}` : salesRoute);
 
   // 今日陪伴
   const c = squadBuddy();

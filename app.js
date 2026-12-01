@@ -3691,24 +3691,28 @@ let isQuizCompleted = false;
       const q = officialQuestions[currentQuizIndex];
       if (!q) return;
 
-      document.getElementById('quiz-qnum-badge').innerText = `第 ${q.id} 題／共 ${officialQuestions.length} 題`;
-      document.getElementById('quiz-type-label').innerText = q.category;
+      document.getElementById('quiz-qnum-badge').innerText = `第 ${currentQuizIndex + 1} 題／共 ${officialQuestions.length} 題`;
       document.getElementById('quiz-question-title').innerText = q.title;
+      const mode = document.getElementById('quiz-answer-mode');
+      mode.dataset.mode = q.type;
+      mode.textContent = { top2: '排序題 · 選 2 項', sort: '排序題', multi: '複選題', single: '單選題', worst: '單選題' }[q.type] || '';
 
-      const pct = Math.round(((currentQuizIndex + 1) / officialQuestions.length) * 100);
-      document.getElementById('quiz-progress-bar').style.width = `${pct}%`;
+      const progress = document.getElementById('quiz-progress-bar');
+      progress.max = officialQuestions.length;
+      progress.value = currentQuizIndex + 1;
 
       const prevBtn = document.getElementById('btn-prev-q');
       if (prevBtn) prevBtn.disabled = (currentQuizIndex === 0);
 
       const nextBtn = document.getElementById('btn-next-q');
       if (nextBtn) {
-        nextBtn.innerText = currentQuizIndex === officialQuestions.length - 1 ? '計算適性成果 ➔' : '下一題 →';
+        nextBtn.innerText = currentQuizIndex === officialQuestions.length - 1 ? '查看測驗結果' : '下一題';
       }
 
       const sortFooter = document.getElementById('quiz-sort-footer');
       const hintEl = document.getElementById('quiz-question-hint');
       const optionsArea = document.getElementById('quiz-options-area');
+      const focusedOption = optionsArea.contains(document.activeElement) ? document.activeElement.dataset.quizOption : '';
       optionsArea.innerHTML = '';
 
       hintEl.innerText = q.hint;
@@ -3727,6 +3731,9 @@ let isQuizCompleted = false;
         renderMultiTypeQuestion(q, optionsArea);
       }
 
+      if (focusedOption) {
+        Array.from(optionsArea.children).find(option => option.dataset.quizOption === focusedOption)?.focus({ preventScroll: true });
+      }
       calculateAndApplyResults();
     }
 
@@ -3780,17 +3787,17 @@ let isQuizCompleted = false;
         const isRanked = rankIdx !== -1;
         const rankNum = isRanked ? `第 ${rankIdx + 1} 名` : '-';
 
-        const row = document.createElement('div');
+        const row = createQuizChoice(opt.key, isRanked);
         row.className = isRanked 
           ? "p-2.5 rounded-xl border-2 border-slate-900 bg-emerald-50 flex items-center justify-between cursor-pointer lego-btn transition-all shadow-sm"
           : "p-2.5 rounded-xl border-2 border-slate-800 bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer lego-btn transition-all";
 
         row.onclick = () => toggleRankItem(q.id, opt.key, 2);
         row.innerHTML = `
-          <div class="flex items-start space-x-2 text-[11px] text-slate-800 leading-snug">
+          <span class="flex items-start space-x-2 text-[11px] text-slate-800 leading-snug">
             <span class="font-pixel text-[10px] text-lego-blue shrink-0 mt-0.5">${opt.key}.</span>
             <span>${cleanText}</span>
-          </div>
+          </span>
           <span class="px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ml-2 border ${isRanked ? 'bg-lego-green text-white border-slate-900 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-300'}">
             ${rankNum}
           </span>
@@ -3799,7 +3806,7 @@ let isQuizCompleted = false;
       });
 
       const progText = document.getElementById('sort-progress-text');
-      if (progText) progText.innerText = `目前已選擇：${currentOrder.length} / 2 名 (依序選前2名)`;
+      if (progText) progText.innerText = `已選 ${currentOrder.length}／2 項`;
     }
 
     function renderSingleTypeQuestion(q, container) {
@@ -3809,7 +3816,7 @@ let isQuizCompleted = false;
         const cleanText = cleanOptionText(opt.rawText);
         const isSelected = (selectedKey === opt.key);
 
-        const row = document.createElement('div');
+        const row = createQuizChoice(opt.key, isSelected);
         row.className = isSelected 
           ? "p-2.5 rounded-xl border-2 border-slate-900 bg-emerald-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-black shadow-sm"
           : "p-2.5 rounded-xl border-2 border-slate-800 bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-bold text-slate-800";
@@ -3820,10 +3827,10 @@ let isQuizCompleted = false;
         };
 
         row.innerHTML = `
-          <div class="flex items-start space-x-2 text-[11px] leading-snug">
+          <span class="flex items-start space-x-2 text-[11px] leading-snug">
             <span class="font-pixel text-[10px] ${isSelected ? 'text-lego-red' : 'text-slate-400'} shrink-0 mt-0.5">${opt.key}.</span>
             <span>${cleanText}</span>
-          </div>
+          </span>
           <span class="w-5 h-5 rounded-full border border-slate-900 flex items-center justify-center text-[10px] shrink-0 ml-2 ${isSelected ? 'bg-lego-green text-white shadow' : 'bg-slate-100 text-transparent'}">${isSelected ? '✔' : ''}</span>
         `;
         container.appendChild(row);
@@ -3837,7 +3844,7 @@ let isQuizCompleted = false;
       q.options.forEach(opt => {
         const cleanText = cleanOptionText(opt.rawText);
         const isSelected = picked.includes(opt.key);
-        const row = document.createElement('div');
+        const row = createQuizChoice(opt.key, isSelected);
         row.className = isSelected
           ? "p-2.5 rounded-xl border-2 border-slate-900 bg-emerald-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-black shadow-sm"
           : "p-2.5 rounded-xl border-2 border-slate-800 bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-bold text-slate-800";
@@ -3848,14 +3855,22 @@ let isQuizCompleted = false;
           renderQuizQuestion();
         };
         row.innerHTML = `
-          <div class="flex items-start space-x-2 text-[11px] leading-snug">
+          <span class="flex items-start space-x-2 text-[11px] leading-snug">
             <span class="font-pixel text-[10px] ${isSelected ? 'text-lego-red' : 'text-slate-400'} shrink-0 mt-0.5">${opt.key}.</span>
             <span>${cleanText}</span>
-          </div>
+          </span>
           <span class="w-5 h-5 rounded border border-slate-900 flex items-center justify-center text-[10px] shrink-0 ml-2 ${isSelected ? 'bg-lego-green text-white shadow' : 'bg-slate-100 text-transparent'}">${isSelected ? '✔' : ''}</span>
         `;
         container.appendChild(row);
       });
+    }
+
+    function createQuizChoice(key, selected) {
+      const choice = document.createElement('button');
+      choice.type = 'button';
+      choice.dataset.quizOption = key;
+      choice.setAttribute('aria-pressed', String(selected));
+      return choice;
     }
 
     function toggleRankItem(qId, key, maxCount) {
@@ -3870,33 +3885,17 @@ let isQuizCompleted = false;
       renderQuizQuestion();
     }
 
-    function resetCurrentQuestionSort() {
-      const q = officialQuestions[currentQuizIndex];
-      if (q) {
-        if (q.type === 'sort') {
-          userQuizAnswers[q.id] = q.options.map(o => o.key);
-        } else if (q.type === 'single' || q.type === 'worst') {
-          delete userQuizAnswers[q.id];
-        } else {
-          userQuizAnswers[q.id] = [];
-        }
-        renderQuizQuestion();
-        showCustomToast('已重設本題選項！', '↺');
-      }
-    }
-
     function navigateQuiz(step) {
       const nextIdx = currentQuizIndex + step;
       if (nextIdx < 0) return;
       if (nextIdx >= officialQuestions.length) {
-        showCustomToast(`🎉 ${officialQuestions.length} 題適性測驗作答完畢！已為你算出推薦的起步路線。`, '🧭');
         calculateAndApplyResults();
-        const recCard = document.getElementById('card-recommendation');
-        if (recCard) recCard.scrollIntoView({ behavior: 'smooth' });
         return;
       }
       currentQuizIndex = nextIdx;
       renderQuizQuestion();
+      document.getElementById('app-main-scroll').scrollTo({ top: 0 });
+      document.getElementById('quiz-question-title').focus({ preventScroll: true });
     }
 
     function autoFillRemainingQuestions() {
@@ -3987,31 +3986,25 @@ let isQuizCompleted = false;
       const isDev = type === 'dev';
       const defMap = isDev ? devStyleDefinitions : salStyleDefinitions;
       const keys = Object.keys(defMap);
+      const selectedCode = isDev ? currentSelectedDevCode : currentSelectedSalCode;
+      const currentCode = isDev && selectedCode === 'E' ? 'D' : selectedCode;
 
-      title.innerText = isDev 
-        ? `更換開發起步路線（共 ${keys.length} 種業務風格）`
-        : `更換銷售起步路線（共 ${keys.length} 種業務風格）`;
+      title.textContent = isDev ? '更換開發起步路線' : '更換銷售起步路線';
 
       keys.forEach(k => {
         const item = defMap[k];
-        const isSelected = (isDev ? currentSelectedDevCode : currentSelectedSalCode) === k;
+        const isSelected = currentCode === k;
         const btn = document.createElement('button');
-        btn.className = `w-full text-left p-2.5 rounded-xl border-2 border-slate-900 ${isSelected ? 'bg-lego-yellow' : 'bg-white hover:bg-slate-50'} lego-btn flex items-center justify-between gap-2`;
-        btn.innerHTML = `
-          <div class="flex-1 min-w-0">
-            <div class="flex items-center gap-1.5">
-              <span class="text-xs font-black text-slate-900">${item.icon} ${item.name}</span>
-              <span class="text-[8px] bg-slate-200 text-slate-700 px-1 py-0.2 rounded font-bold">${item.dimension}</span>
-            </div>
-            <div class="text-[10px] text-slate-600 mt-1 leading-snug line-clamp-2">${item.desc}</div>
-          </div>
-          <span class="text-xs font-bold text-slate-700 shrink-0 ml-1">${isSelected ? '✔ 已選' : '選擇'}</span>
-        `;
+        btn.type = 'button';
+        btn.className = 'route-picker-option';
+        btn.setAttribute('aria-pressed', String(isSelected));
+        btn.innerHTML = squadRouteOptionContent(type, k, item, isSelected);
         btn.onclick = () => selectCustomRoute(type, k);
         container.appendChild(btn);
       });
 
       openModal('modal-change-route');
+      title.focus({ preventScroll: true });
     }
 
     function selectCustomRoute(type, code) {

@@ -1,8 +1,7 @@
 /* =========================================================
-   五位原創開發夥伴（尋路者公會・萬境城）
+   開發與銷售夥伴（尋路者公會・萬境城）
    - 外型唯一基準：assets/squad/reference/squad-lineup-v1.png（由左到右）。不可重新設計。
-   - 只對應「開發類型」（devStyleDefinitions 的 A／B／C／D／F），
-     不套用到銷售路線，也不取代既有主管、超業、傳承收藏 IP。漫畫版（2026-11-30）已移除舊 V4 職業角色，開發類型一律顯示對應夥伴。
+   - 開發與銷售各有獨立的類型對照；既有收藏角色沿用原本資料。
    - 純資料檔：不讀寫 localStorage，不改任何既有狀態。
    ========================================================= */
 const SQUAD_CHARACTERS = [
@@ -42,6 +41,38 @@ const SQUAD_CHARACTERS = [
     lineupOrder: 5
   }
 ];
+
+// 《信義新星｜九位角色 Persona 手冊》第 5–6 頁，依銷售合圖由左至右排列。
+const SQUAD_SALES_CHARACTERS = {
+  A: {
+    name: '岑朵', portraitX: '6%', color: '#556536',
+    quote: '同一棟樓，兩個家庭在意的地方可能完全不同。',
+    trait: '擅長把社區細節翻成買方看得懂的比較，熟悉的大樓卻容易講得太多。',
+    guidance: '先問買方最在意哪兩件事，再比較大樓的格局、採光、動線和管理方式。'
+  },
+  B: {
+    name: '阿拓', portraitX: '35%', color: '#a35019',
+    quote: '你說想住安靜一點，那我們從車站走回去看看。',
+    trait: '用買方的一天理解生活圈，有時太熱衷於自己喜歡的街區。',
+    guidance: '從店家、鄰里和活動認識買方，再按需求實地比較通勤、採買和接送動線。'
+  },
+  C: {
+    name: '沐可', portraitX: '64%', color: '#a03664',
+    quote: '拍一趟從大門走到廚房，買方就知道這個格局適不適合他。',
+    trait: '熱情、講求現場感，敢把物件缺點講清楚，有時太依賴畫面而漏問條件。',
+    guidance: '用物件開箱呈現特色與限制，主動回覆尋屋貼文，再確認需求、安排帶看。'
+  },
+  D: {
+    name: '溫叔', portraitX: '98%', color: '#794349',
+    quote: '先問他現在怎麼想。上次的條件，不一定還作數。',
+    trait: '耐心的配案老手，記得舊買方上次猶豫的原因，有時也太相信過去的印象。',
+    guidance: '跟進親友、舊買方及帶看未購客，重新確認購屋需求與聯繫意願，再配案或轉介。'
+  }
+};
+
+function squadForSalCode(code) {
+  return Object.hasOwn(SQUAD_SALES_CHARACTERS, code) ? SQUAD_SALES_CHARACTERS[code] : null;
+}
 
 const SQUAD_WORLD = {
   city: '萬境城',          // 世界觀暫名

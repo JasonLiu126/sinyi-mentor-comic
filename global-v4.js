@@ -2,32 +2,6 @@
    V4 全域：職業覺醒（1-1～1-4）、全域 Modal（7-1～7-4）、學長浮動頭像
    - 測驗計分、路線選擇、店長後台、測試後台、每日修練、學長引導的功能都不變，只換外觀。
    ========================================================= */
-const v4QuizTotal = () => v4Safe(() => officialQuestions.length, 13);
-
-/* ---------- 覺醒試煉（1-1／1-2） ---------- */
-function v4BuildQuiz() {
-  const flow = document.getElementById('screen-quiz-flow');
-  if (!flow || document.getElementById('v4-quiz-head')) return;
-  flow.firstElementChild?.classList.add('v4-old-quiz-intro');
-  const head = document.createElement('div');
-  head.id = 'v4-quiz-head';
-  head.innerHTML = `<div class="v4-quiz-top"><div><small class="v4-en">AWAKENING TRIAL</small><h2 class="v4-serif">夥伴配對試煉</h2></div><b class="v4-en" id="v4-quiz-roman">1 / ${v4QuizTotal()}</b></div>
-    <div class="v4-gems" id="v4-gems" aria-hidden="true">${'<i></i>'.repeat(v4QuizTotal())}</div>`;
-  flow.prepend(head);
-  const title = document.getElementById('quiz-question-title');
-  const card = title?.parentElement;
-  if (card) {
-    card.classList.add('v4-question-card', 'v4-parch');
-    // 漫畫版（2026-11-30）：拿掉阿義學長頭像
-  }
-  document.getElementById('quiz-container')?.classList.add('v4-quiz');
-}
-function v4RenderQuizHead() {
-  const idx = v4Safe(() => currentQuizIndex, 0);
-  const roman = document.getElementById('v4-quiz-roman');
-  if (roman) roman.textContent = `${idx + 1} / ${v4QuizTotal()}`;
-  document.querySelectorAll('#v4-gems i').forEach((gem, i) => { gem.className = i < idx ? 'is-done' : i === idx ? 'is-current' : ''; });
-}
 
 /* ---------- 作答明細：店長與區主管可看每題答案（11/25 定案） ---------- */
 function v4QuizDetail(answers) {
@@ -60,7 +34,7 @@ function v4RenderAwaken() {
   const sal = v4Safe(() => currentSelectedSalCode, 'D');
   const devDef = v4Safe(() => devStyleDefinitions[dev], {}) || {};
   const salDef = v4Safe(() => salStyleDefinitions[sal], {}) || {};
-  // 開發：五位開發夥伴；銷售：只顯示銷售類型（不配角色）
+  // 銷售卡先提供路線資料，再由 squad-ui 加上對應銷售夥伴。
   const classCard = (kind, code, def) => kind === 'dev' ? `<div class="v4-class-card is-dev">
       <div class="v4-class-band v4-serif">開發之道</div>
       <img src="${v4ClassArt(code)}" alt="">
@@ -84,7 +58,11 @@ function v4SetQuizRevealed(on) {
   const flow = document.getElementById('screen-quiz-flow');
   if (!flow) return;
   flow.classList.toggle('v4-quiz-revealed', on);
-  if (on) { v4RenderAwaken(); document.getElementById('app-main-scroll')?.scrollTo({ top: 0 }); }
+  if (on) {
+    v4RenderAwaken();
+    document.getElementById('app-main-scroll')?.scrollTo({ top: 0 });
+    document.getElementById('squad-duo-title')?.focus({ preventScroll: true });
+  }
 }
 function v4BackToQuestions() {
   // 回去改答案後一律改回系統推薦，手動改選不保留（11/25 定案）
@@ -93,22 +71,6 @@ function v4BackToQuestions() {
   currentQuizIndex = officialQuestions.length - 1;
   renderQuizQuestion();
   document.getElementById('app-main-scroll')?.scrollTo({ top: 0 });
-}
-
-/* ---------- 更換職業 Modal（1-4）：每列加角色半身圖與職業名 ---------- */
-function v4DecorateRouteModal(type) {
-  const list = document.getElementById('route-options-list');
-  if (!list) return;
-  if (type !== 'dev') return; // 銷售路線不配角色
-  const defs = v4Safe(() => devStyleDefinitions, {});
-  Object.keys(defs).forEach((code, i) => {
-    const btn = list.children[i];
-    if (!btn || btn.querySelector('.v4-route-art')) return;
-    btn.classList.add('v4-route-row');
-    btn.insertAdjacentHTML('afterbegin', `<img class="v4-route-art" src="${v4ClassArt(code)}" alt="">`);
-    const name = btn.querySelector('.text-xs.font-black');
-    if (name && V4_CLASSES[code]) name.insertAdjacentHTML('beforebegin', `<b class="v4-route-class v4-serif">${V4_CLASSES[code].name}</b>`);
-  });
 }
 
 /* ---------- 全域 Modal 與學長浮動頭像 ---------- */
@@ -157,7 +119,6 @@ function v4ForceQuizOnEntry() {
 // 該事件可能在其他 DOMContentLoaded 處理中就觸發，所以在檔案載入時就先註冊。
 window.addEventListener('formal-profile-ready', () => setTimeout(v4ForceQuizOnEntry, 0));
 
-v4BuildQuiz();
 v4BuildAwaken();
 
 window.addEventListener('DOMContentLoaded', () => {
@@ -166,7 +127,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const original = window[name];
     window[name] = function (...args) { const r = original.apply(this, args); after(...args); return r; };
   };
-  wrap('renderQuizQuestion', () => v4RenderQuizHead());
   wrap('formalQuizOpen', () => v4SetQuizRevealed(false));
   if (typeof navigateQuiz === 'function') {
     const originalNavigate = navigateQuiz;
@@ -183,7 +143,6 @@ window.addEventListener('DOMContentLoaded', () => {
     };
   }
   wrap('renderSelectedRouteRecommendations', () => v4RenderAwaken());
-  wrap('openChangeRouteModal', type => v4DecorateRouteModal(type));
   wrap('selectCustomRoute', () => v4RenderAwaken());
   // 完成測驗並確認職業後解除鎖定
   const originalConfirm = confirmAndEnterApp;
@@ -218,6 +177,5 @@ window.addEventListener('DOMContentLoaded', () => {
   [...document.querySelectorAll('#formal-feature-links button')].filter(b => b.textContent.includes('店長任務')).forEach(b => { b.hidden = true; });
 
   v4DecorateGlobal();
-  v4RenderQuizHead();
   v4RenderAwaken();
 });

@@ -5,7 +5,7 @@
 const V4_ASSET = './assets/v4/';
 
 // 開發夥伴對照（漫畫版 2026-11-30：舊 V4 職業角色全部移除，改用五位開發夥伴）
-// 只對應開發類型；銷售路線不配角色，畫面只顯示銷售類型名稱（v4SalTypeName）。
+// 銷售夥伴另由 squad-characters.js 對應銷售類型。
 // 角色圖目前是從 squad-lineup-v1.png 裁切的暫用預覽（見 ASSET_MANIFEST.md）。
 const V4_CLASSES = {
   A: { name: '巴洛', role: '社區經營', art: 'barlow-crop-preview.png' },
@@ -28,7 +28,7 @@ function v4SalCode() {
 }
 function v4ClassOf(code) { return V4_CLASSES[code === 'E' ? 'D' : code] || V4_CLASSES.A; }
 function v4ClassArt(code) { return V4_PARTNER_ASSET + v4ClassOf(code).art; }
-// 銷售類型名稱（銷售路線不配角色）
+// 銷售類型名稱
 function v4SalTypeName(code) { return v4Safe(() => salStyleDefinitions[code].name, '') || v4Safe(() => salStyleDefinitions.D.name, ''); }
 function v4OriginalTypeName(code) { return v4Safe(() => devStyleDefinitions[code].name, ''); }
 

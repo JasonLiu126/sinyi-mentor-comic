@@ -108,19 +108,6 @@ function playLevelUpAnimation({ from, to } = {}) {
   ]);
 }
 
-/* ---------- F 職業覺醒 ---------- */
-function playAwakeningAnimation({ dev = 'A', sal = 'E' } = {}) {
-  const codes = Object.keys(V4_CLASSES);
-  const ring = codes.map((code, i) => `<span class="v5-wheel-item ${code === dev ? 'is-pick' : ''}" style="--i:${i}">${v5Img(v4ClassArt(code), '')}</span>`).join('');
-  return v5Play('awaken', [
-    { ms: 1600, html: `<p class="v5-caption v5-serif">尋找你的開發夥伴…</p><div class="v5-wheel">${ring}</div>` },
-    { ms: 1100, html: `<div class="v5-pillar"></div>${v5Img(v4ClassArt(dev), 'v5-hero is-silhouette')}` },
-    { html: `<div class="v5-pillar"></div>${v5Img(v4ClassArt(dev), 'v5-hero is-reveal')}
-      <p class="v5-awaken-name v5-serif">${v4ClassOf(dev).name}</p><p class="v5-hint">${v4ClassOf(dev).role}・銷售之道：${v4SalTypeName(sal)}</p>
-      <button type="button" class="v4-btn-gold v5-btn" data-v5-close>查看夥伴</button>` }
-  ]);
-}
-
 /* ---------- A 召喚 ---------- */
 function playSummonAnimation(results = [], { cost = 0 } = {}) {
   const list = results.map(r => ({ id: r.id, name: r.name, rarity: r.rarity || 'R', isNew: !r.isDuplicate, quote: r.quote || '', art: v4FigArt(r.id) }));
@@ -231,15 +218,6 @@ window.addEventListener('DOMContentLoaded', () => {
     const result = original.apply(this, args);
     const to = parseInt(document.getElementById('header-user-level')?.textContent || '1', 10);
     if (to > from) v5Enqueue(() => playLevelUpAnimation({ from, to }));
-    return result;
-  });
-
-  // F：最後一題完成後、職業揭曉之前
-  wrap('navigateQuiz', original => function (step, ...rest) {
-    const finishing = step > 0 && v4Safe(() => currentQuizIndex, 0) === v4Safe(() => officialQuestions.length - 1, 12);
-    const result = original.call(this, step, ...rest);
-    const valid = v4Safe(() => officialQuestions.every(q => formalQuizValid(q, userQuizAnswers[q.id])), true);
-    if (finishing && valid) v5Enqueue(() => playAwakeningAnimation({ dev: v4Safe(() => currentSelectedDevCode, 'A'), sal: v4Safe(() => currentSelectedSalCode, 'D') }));
     return result;
   });
 
