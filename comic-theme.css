@@ -22,15 +22,71 @@ body { background: #0A1224 !important; }
 #app-main-scroll { position: relative; z-index: 1; }
 
 /* ---------- HUD ---------- */
-#v4-hud { background: var(--sq-ink) !important; border-bottom: 3px solid #0A1224; box-shadow: 0 3px 0 rgba(10,18,36,.35); }
-.v4-hud-avatar { border-color: var(--sq-gold) !important; box-shadow: 0 0 0 3px #0A1224 !important; }
-.v4-hud-lv { background: var(--sq-gold) !important; color: var(--sq-ink) !important; border: 2px solid #0A1224 !important; font-family: var(--sq-font) !important; font-weight: 900; }
-.v4-chip { background: #fff !important; color: var(--sq-ink) !important; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224; font-weight: 900; }
-.v4-expbar { background: rgba(255,255,255,.18) !important; border: 1.5px solid #0A1224; }
-.v4-expbar i { background: var(--sq-gold) !important; }
-#v4-hud .ta-entry button, #v4-hud > button, .v4-hud-icon {
-  background: var(--sq-blue) !important; border: 2px solid #0A1224 !important; box-shadow: 2px 2px 0 #0A1224 !important; border-radius: 10px !important;
+#v4-hud {
+  --hud-ink: #101c2d;
+  --hud-gold: #ffd582;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 8px;
+  min-height: 64px; padding: 9px 10px 10px;
+  color: #fff5df;
+  background:
+    radial-gradient(circle, #fff7d527 1px, transparent 1.5px) right center / 8px 8px,
+    linear-gradient(120deg, #213e50 0 57%, #17283d 57%) !important;
+  border-bottom: 2px solid #d29d55;
+  box-shadow: 0 3px var(--hud-ink);
 }
+.v4-hud-identity, .v4-hud-growth, .v4-hud-wallet, .v4-hud-actions {
+  display: flex; align-items: center; min-width: 0;
+}
+.v4-hud-identity { gap: 7px; }
+#v4-hud .v4-hud-avatar {
+  width: 41px; height: 41px; border: 2px solid #f6cc80; border-radius: 7px;
+  box-shadow: 2px 3px var(--hud-ink); cursor: default;
+  background-color: #fcf3df !important; background-size: 178% !important;
+}
+#v4-hud .v4-hud-name { gap: 3px; }
+#v4-hud-name { font-family: var(--sq-font); font-size: 14px; text-shadow: 1px 2px var(--hud-ink); }
+.v4-hud-growth { gap: 4px; }
+#v4-hud .v4-hud-lv {
+  position: static; transform: none; padding: 0 4px;
+  border: 1px solid var(--hud-ink); border-radius: 3px;
+  background: var(--hud-gold); color: var(--hud-ink); font-size: 10px; font-weight: 900; line-height: 1.45;
+}
+#v4-hud .v4-expbar { flex: 1; height: 6px; border: 1px solid var(--hud-ink); background: #4d6674; }
+#v4-hud .v4-expbar i { background: linear-gradient(#ffdf94, #e7983c); }
+.v4-hud-wallet {
+  gap: 5px; padding: 3px; border: 1px solid #a97c4988; border-radius: 6px;
+  background: #102238; box-shadow: 1px 2px var(--hud-ink);
+}
+#v4-hud .v4-chip {
+  gap: 4px; height: 27px; padding: 0 2px; border: 0; border-radius: 2px;
+  background: none; color: #fff5df; font: 900 13px/1 var(--sq-font);
+  font-variant-numeric: tabular-nums;
+}
+#v4-hud .v4-chip + .v4-chip { padding-inline-start: 5px; border-inline-start: 1px solid #bb996073; }
+#v4-hud .v4-chip svg { width: 17px; height: 17px; flex: none; stroke: var(--hud-gold); }
+#v4-hud .v4-chip.is-tickets svg { stroke: #d4a5ee; }
+.v4-hud-actions { gap: 4px; }
+#v4-hud :is(.v4-notify-btn, .ta-entry button) {
+  width: 34px; height: 34px; padding: 0; border: 2px solid var(--hud-ink); border-radius: 6px;
+  background: linear-gradient(#325469, #213c52);
+  color: #fff0c9; box-shadow: 1px 2px var(--hud-ink);
+}
+#v4-hud :is(.v4-notify-btn, .ta-entry button):hover { background: #476774; }
+#v4-hud :is(.v4-notify-btn, .ta-entry button):focus-visible { outline: 2px solid var(--hud-gold); outline-offset: 2px; }
+#v4-hud :is(.v4-notify-btn, .ta-entry button) svg { width: 18px; height: 18px; stroke: currentColor; }
+#v4-hud .ta-entry button::before { content: none; }
+@media (max-width: 370px) {
+  #v4-hud { gap: 5px; padding-inline: 7px; }
+  .v4-hud-identity { gap: 5px; }
+  #v4-hud .v4-hud-avatar { width: 36px; height: 36px; }
+  #v4-hud :is(.v4-notify-btn, .ta-entry button) { width: 30px; height: 32px; }
+}
+@media (max-width: 330px) {
+  .v4-hud-wallet { gap: 2px; }
+  #v4-hud .v4-chip { font-size: 12px; }
+  #v4-hud .v4-chip svg { width: 14px; height: 14px; }
+}
+
 
 /* ---------- 底部導覽 ---------- */
 #bottom-navbar { background: var(--sq-ink) !important; border-top: 3px solid #0A1224 !important; box-shadow: 0 -3px 0 rgba(10,18,36,.35) !important; }

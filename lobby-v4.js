@@ -4,6 +4,9 @@
      原本的行為照常執行，再補上 V4 畫面。
    ========================================================= */
 const V4_ICON = {
+  ticket: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4z"/><path d="M13 9v1m0 4v1"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg>',
+  controls: '<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/><path d="M9 4v4m6 2v4m-6 2v4"/></svg>',
   coin: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#F2B544" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8 V16 M9.5 10 H14 M9.5 14 H14"/></svg>',
   gem: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#B79CF0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4 H18 L22 9 L12 21 L2 9 Z"/><path d="M2 9 H22 M9 4 L12 9 L15 4 M12 9 V21"/></svg>',
   mail: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#CDB591" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7 L12 13 L21 7"/></svg>',
@@ -56,18 +59,32 @@ function v4BuildHud() {
   const hud = document.createElement('div');
   hud.id = 'v4-hud';
   hud.innerHTML = `
-    <div class="v4-hud-avatar" id="v4-hud-avatar" role="img" aria-label="我的角色"><span class="v4-hud-lv">Lv.<span id="v4-hud-level">1</span></span></div>
-    <div class="v4-hud-name"><b id="v4-hud-name">新星</b><div class="v4-expbar" title="EXP"><i id="v4-hud-exp"></i></div></div>
-    <div class="v4-chip" title="金幣"><span class="v4-chip-emoji" aria-hidden="true">🪙</span><span id="v4-hud-coins">0</span></div>
-    <div class="v4-chip" title="盲盒券"><span class="v4-chip-emoji" aria-hidden="true">🎟️</span><span id="v4-hud-tickets">0</span></div>`;
+    <div class="v4-hud-identity">
+      <div class="v4-hud-avatar" id="v4-hud-avatar" role="img" aria-label="我的角色"></div>
+      <div class="v4-hud-name"><b id="v4-hud-name">新星</b><div class="v4-hud-growth">
+        <span class="v4-hud-lv">Lv.<span id="v4-hud-level">1</span></span>
+        <div class="v4-expbar" title="EXP"><i id="v4-hud-exp"></i></div>
+      </div></div>
+    </div>
+    <div class="v4-hud-wallet" aria-label="資源">
+      <div class="v4-chip is-coins" title="金幣">${V4_ICON.coin}<span id="v4-hud-coins">0</span></div>
+      <div class="v4-chip is-tickets" title="盲盒券">${V4_ICON.ticket}<span id="v4-hud-tickets">0</span></div>
+    </div>
+    <div class="v4-hud-actions"></div>`;
   const shell = document.getElementById('app-shell');
   shell.insertBefore(hud, document.getElementById('app-main-scroll'));
 }
 // 測試後台入口：從舊 header 搬進 HUD（節點本身不變；test-admin.js 在 DOMContentLoaded 才建立）
 function v4AdoptAdminEntry() {
   const adminEntry = document.querySelector('#app-shell > header .ta-entry');
-  const hud = document.getElementById('v4-hud');
-  if (adminEntry && hud) hud.appendChild(adminEntry);
+  const actions = document.querySelector('#v4-hud .v4-hud-actions');
+  if (!adminEntry || !actions) return;
+  const admin = adminEntry.querySelector('[onclick="openTestAdmin()"]');
+  if (admin) {
+    admin.innerHTML = V4_ICON.controls;
+    admin.setAttribute('aria-label', '測試後台');
+  }
+  actions.appendChild(adminEntry);
 }
 
 function v4BuildLobby() {

@@ -52,15 +52,6 @@ function v4SlotKind(slot) {
 function v4ManagerBounties() {
   return v4Safe(() => managerTaskState.tasks.filter(t => t.member === managerTaskState.active && t.status === 'todo'), []);
 }
-// 每日修練：今天完成數／總數（只讀，不建立當日紀錄）
-function v4DailyProgress() {
-  const quests = v4Safe(() => hunterQuests(), []);
-  const tasks = v4Safe(() => hunterState.days[hunterDay()]?.tasks || {}, {});
-  const done = quests.filter(q => tasks[q.id]?.status === 'done').length;
-  const next = quests.find(q => tasks[q.id]?.status !== 'done');
-  return { done, total: quests.length, next };
-}
-
 /* ---------- 建立容器 ---------- */
 function v4BuildJournal() {
   const tab = document.getElementById('tab-tasks');
@@ -126,33 +117,31 @@ function v4RenderJournal() {
     hero.querySelector('h3')?.after(quote);
   }
 
-  // 懸賞板 3 張：公會長指派、每日修練、下一個主線
+  // 懸賞板：公會長指派與下一個主線
   const slots = v4Safe(() => routeTasksData[routeKey].slots, []);
   const mains = slots.filter(s => /^(主線|支線)/.test(String(s.tag || '')) && !s.isCompleted);
   const nextMain = mains[1] || mains[0] || null;
   const bounty = v4ManagerBounties()[0];
-  const daily = v4DailyProgress();
   const notes = [
     bounty
       ? { tag: 'BOUNTY', title: bounty.title, who: '公會長', reward: '指派', action: 'v4OpenBountyPanel()' }
       : { tag: 'BOUNTY', title: '等待公會長指派', who: '公會長', reward: '—', action: 'v4OpenBountyPanel()', empty: true },
-    { tag: 'DAILY', title: daily.next ? daily.next.name : '今日修練完成', who: '每日', reward: `${daily.done}/${daily.total}`, action: 'hunterHome()', empty: !daily.next },
     nextMain
       ? { tag: v4SlotKind(nextMain).label.split(' ')[0], title: nextMain.title, who: '主線', reward: '+' + (nextMain.rewardCoins || 150), action: `openTaskActionModal('${routeKey}','${nextMain.id}')` }
       : { tag: 'MAIN', title: '主線全部完成', who: '主線', reward: '✓', action: "switchTab('tab-lobby')", empty: true }
   ];
   const notesEl = document.getElementById('v4-notes');
   if (notesEl) {
-    notesEl.innerHTML = notes.map((n, i) => `<button type="button" class="v4-note ${n.empty ? 'is-empty' : ''}" style="--tilt:${[-1.5, 1, -0.8][i]}deg" onclick="${n.action}">
+    notesEl.innerHTML = notes.map((n, i) => `<button type="button" class="v4-note ${n.empty ? 'is-empty' : ''}" style="--tilt:${[-1.5, 1][i]}deg" onclick="${n.action}">
       <span class="v4-pin" aria-hidden="true"></span><small class="v4-en">${n.tag}</small><b class="v4-serif">${v4Esc(n.title)}</b>
       <span>委託人：${n.who}</span><em class="v4-serif">${v4Esc(n.reward)}</em></button>`).join('');
   }
 
-  v4RenderStrips(routeKey, slots, bounty, daily);
+  v4RenderStrips(routeKey, slots);
 }
 
 // 2-4 懸賞板：所有挑戰改成圖釘羊皮紙條（按鈕仍呼叫既有函式）
-function v4RenderStrips(routeKey, slots, bounty, daily) {
+function v4RenderStrips(routeKey, slots) {
   const container = document.getElementById('tasks-slots-container');
   if (!container) return;
   // 每個功能只保留一個入口：公會長指派在下方「額外任務」面板操作、每日修練（阿義學長）已移除，這裡不再重複列出

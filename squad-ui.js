@@ -2,34 +2,22 @@
    Character-driven UI V1.0：三個核心畫面
    1. APP 開場封面、示範登入與載入
    2. 開發與銷售夥伴的推薦結果、銷售路線選單
-   3. 首頁 Dashboard（主城）：成長狀態／今日陪伴／情境提醒／今日任務／下一步行動
+   3. 主城：角色、功能捷徑、主線與冒險入口
    - 沿用 V4 的包裝方式：只「讀」既有資料、包裝既有畫面函式，原本行為照常執行。
    - 不改測評計分、推薦結果、任務、EXP、遊戲幣、收藏、銷售雙軌與任何既有存檔。
-   - sessionStorage 記住本次分頁是否完成示範登入。
-     不使用 sinyi- 前綴，示範新人切換不會打包它。
+   - 每次開啟頁面都驗證示範帳密；可選擇記住自動帶入偏好。
    - 回滾：index.html 移除本檔與 squad-*.js／*.css 引用即可回到原畫面。
    ========================================================= */
-const SQUAD_SPLASH_KEY = 'squad-demo-login-v1';
 const SQUAD_REMEMBER_KEY = 'squad-remember-demo-v1';
 const SQUAD_DEMO_ACCOUNT = { username: 'demo', password: 'Sinyi1234' };
 const squadReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const squadEsc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 function squadSafe(fn, fallback) { try { const v = fn(); return v === undefined || v === null ? fallback : v; } catch { return fallback; } }
 
-function squadArtHTML(key, { cls = '', alt = '' } = {}) {
-  const a = squadAsset(key);
-  if (!a.src) return '';
-  return `<img class="${cls}" src="${squadEsc(a.src)}" alt="${squadEsc(alt)}" decoding="async">${a.isPreview ? '<span class="sq-preview-tag" title="從五人合圖裁切的暫用預覽，非正式素材">預覽素材</span>' : ''}`;
-}
-
 /* ---------- 1. 開場封面 ---------- */
-function squadSplashSeen() {
-  if (new URLSearchParams(location.search).get('splash') === '1') return false;
-  try { return sessionStorage.getItem(SQUAD_SPLASH_KEY) === '1'; } catch { return false; }
-}
 function squadShowSplash() {
   const shell = document.getElementById('app-shell');
-  if (!shell || document.getElementById('squad-splash') || squadSplashSeen()) return;
+  if (!shell || document.getElementById('squad-splash')) return;
   const el = document.createElement('div');
   el.id = 'squad-splash';
   el.className = 'sq-scope';
@@ -101,6 +89,21 @@ function squadShowSplash() {
     error.textContent = '';
     password.removeAttribute('aria-invalid');
   };
+  const enter = completed => {
+    dialog.close();
+    blocked.forEach(child => { child.inert = false; });
+    el.inert = true;
+    if (completed) {
+      document.getElementById('screen-quiz-flow').classList.add('hidden');
+      switchTab('tab-lobby');
+      document.getElementById('squad-city-title')?.focus({ preventScroll: true });
+    } else {
+      formalQuizOpen();
+    }
+    if (squadReduced()) { el.remove(); return; }
+    el.classList.add('is-leaving');
+    setTimeout(() => el.remove(), 260);
+  };
 
   start.addEventListener('click', () => {
     form.reset();
@@ -137,25 +140,20 @@ function squadShowSplash() {
     form.hidden = true;
     dismiss.hidden = true;
     loading.hidden = false;
-    dialog.querySelector('h2').textContent = '準備進入試煉';
-    loading.querySelector('.squad-loading-status').focus();
-    squadLoadAptitude(loading, () => {
+    const status = loading.querySelector('.squad-loading-status');
+    dialog.querySelector('h2').textContent = isQuizCompleted ? '準備返回主城' : '準備進入試煉';
+    status.textContent = isQuizCompleted ? '正在載入主城…' : '正在載入適性測驗…';
+    loading.querySelector('progress').setAttribute('aria-label', isQuizCompleted ? '主城載入進度' : '適性測驗載入進度');
+    status.focus();
+    squadShowLoading(loading, () => {
+      if (isQuizCompleted) { enter(true); return; }
       loading.hidden = true;
       dialog.querySelector('h2').textContent = '適性測驗說明';
       intro.hidden = false;
       startTest.focus();
     });
   });
-  startTest.addEventListener('click', () => {
-    try { sessionStorage.setItem(SQUAD_SPLASH_KEY, '1'); } catch { /* 此分頁仍可繼續 */ }
-    dialog.close();
-    blocked.forEach(child => { child.inert = false; });
-    el.inert = true;
-    formalQuizOpen();
-    if (squadReduced()) { el.remove(); return; }
-    el.classList.add('is-leaving');
-    setTimeout(() => el.remove(), 260);
-  });
+  startTest.addEventListener('click', () => enter(false));
   el.addEventListener('keydown', event => {
     if (event.key === 'Tab' && !dialog.open) {
       event.preventDefault();
@@ -166,7 +164,7 @@ function squadShowSplash() {
   el.focus({ preventScroll: true });
 }
 
-function squadLoadAptitude(loading, onDone) {
+function squadShowLoading(loading, onDone) {
   const progress = loading.querySelector('progress');
   const caption = loading.querySelector('.squad-loading-percent');
   const started = performance.now();
@@ -235,15 +233,66 @@ function squadLoadSalesArtwork() {
   return squadSalesArtwork;
 }
 
+const squadSalesSilhouettes = new Map();
+async function squadPrepareSalesSilhouette(code) {
+  const source = await squadLoadSalesArtwork();
+  const art = document.createElement('canvas');
+  art.width = 535;
+  art.height = 802;
+  const { width, height } = art;
+  const ctx = art.getContext('2d', { willReadFrequently: true });
+  const left = { A: 0, B: 492, C: 980, D: 1426 }[code];
+  ctx.drawImage(source, left, 0, width, height, 0, 0, width, height);
+  const pixels = ctx.getImageData(0, 0, width, height);
+  const marks = new Uint32Array(width * height);
+  const queue = new Uint32Array(marks.length);
+  let region = 0;
+  let mainRegion = 0;
+  let mainSize = 0;
+  let size = 0;
+  function visit(pixel) {
+    if (marks[pixel] || !pixels.data[pixel * 4 + 3]) return;
+    marks[pixel] = region;
+    queue[size++] = pixel;
+  }
+  // 裁幅邊緣偶爾會帶到隔壁角色的道具，保留此裁幅最大的連續角色輪廓。
+  for (let start = 0; start < marks.length; start++) {
+    if (marks[start] || !pixels.data[start * 4 + 3]) continue;
+    region++;
+    size = 0;
+    visit(start);
+    for (let i = 0; i < size; i++) {
+      const pixel = queue[i];
+      const x = pixel % width;
+      if (x > 0) visit(pixel - 1);
+      if (x < width - 1) visit(pixel + 1);
+      if (pixel >= width) visit(pixel - width);
+      if (pixel < width * (height - 1)) visit(pixel + width);
+    }
+    if (size > mainSize) {
+      mainSize = size;
+      mainRegion = region;
+    }
+  }
+  for (let pixel = 0; pixel < marks.length; pixel++) {
+    if (marks[pixel] !== mainRegion) pixels.data[pixel * 4 + 3] = 0;
+  }
+  ctx.putImageData(pixels, 0, 0);
+  return art;
+}
+
 async function squadPaintSalesCharacter(canvas, code) {
+  canvas.dataset.paintCode = code;
   try {
-    const image = await squadLoadSalesArtwork();
-    if (!canvas.isConnected) return;
-    const left = { A: 0, B: 492, C: 980, D: 1426 }[code];
-    canvas.getContext('2d').drawImage(image, left, 0, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
+    if (!squadSalesSilhouettes.has(code)) squadSalesSilhouettes.set(code, squadPrepareSalesSilhouette(code));
+    const art = await squadSalesSilhouettes.get(code);
+    if (!canvas.isConnected || canvas.dataset.paintCode !== code) return;
+    const ctx = canvas.getContext('2d');
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(art, 0, 0, canvas.width, canvas.height);
     canvas.dataset.ready = 'true';
   } catch {
-    canvas.classList.add('is-fallback');
+    if (canvas.dataset.paintCode === code) canvas.classList.add('is-fallback');
   }
 }
 
@@ -304,10 +353,6 @@ function squadRenderFound() {
   });
 }
 
-function squadSalesPortrait(character) {
-  return `<span class="squad-sales-portrait" style="--sq-portrait-x:${character.portraitX};--sq-sales-color:${character.color}" aria-hidden="true"></span>`;
-}
-
 const SQUAD_ROUTE_PORTRAITS = {
   dev: { A: '7% 3%', B: '30% 16%', C: '76% 29%', D: '54% 54%', F: '97% 4%' },
   sal: { A: '8% 0%', B: '36% 6%', C: '65.5% 5%', D: '97% 10%' }
@@ -323,170 +368,147 @@ function squadRouteOptionContent(type, code, route, selected) {
     </span>`;
 }
 
-function squadSalesRoster() {
-  const profiles = Object.entries(SQUAD_SALES_CHARACTERS).map(([code, character]) => `
-    <li class="squad-sales-profile">
-      ${squadSalesPortrait(character)}
-      <div>
-        <h3>${squadEsc(character.name)} <small>${squadEsc(salStyleDefinitions[code].name)}</small></h3>
-        <p class="squad-sales-quote">「${squadEsc(character.quote)}」</p>
-        <p>${squadEsc(character.trait)}</p>
-        <p>${squadEsc(character.guidance)}</p>
-      </div>
-    </li>`).join('');
-  return `<details class="sq-panel squad-sales-roster">
-    <summary>銷售夥伴介紹</summary>
-    <img class="squad-sales-lineup" src="${squadEsc(squadAsset('salesLineup').src)}" alt="由左至右：岑朵、阿拓、沐可、溫叔" width="1961" height="802" loading="lazy">
-    <ul>${profiles}</ul>
-  </details>`;
-}
-
-/* ---------- 3. 首頁 Dashboard ---------- */
-let squadSayIndex = 0;
+/* ---------- 3. 主城 ---------- */
 function squadBuildDash() {
   const lobby = document.getElementById('tab-lobby');
   if (!lobby || document.getElementById('squad-dash')) return;
   document.getElementById('app-shell')?.classList.add('squad-home-on');
+
   const dash = document.createElement('div');
   dash.id = 'squad-dash';
   dash.className = 'sq-scope';
   dash.innerHTML = `
-    <section class="sq-panel squad-status" aria-label="成長狀態">
-      <div class="squad-status-top">
-        <div class="squad-lv"><small>Lv.</small><b id="squad-lv">1</b></div>
-        <div class="squad-status-main">
-          <div class="squad-hello"><b id="squad-name">新星</b><span class="squad-guild">${squadEsc(SQUAD_WORLD.guild)}</span></div>
-          <div class="sq-bar" role="progressbar" aria-label="EXP" aria-valuemin="0" aria-valuemax="60" id="squad-exp-bar"><i id="squad-exp-fill" style="width:0%"></i></div>
-          <small class="squad-exp-text" id="squad-exp-text">EXP 0 / 60</small>
-        </div>
+    <header class="squad-city-heading">
+      <span>${squadEsc(SQUAD_WORLD.guild)}</span>
+      <h1 id="squad-city-title" tabindex="-1">${squadEsc(SQUAD_WORLD.city)}</h1>
+    </header>
+    <div class="squad-city-stage">
+      <div class="squad-city-shortcuts">
+        <button type="button" class="squad-city-shortcut" data-city-action="quests">
+          <span class="squad-city-symbol is-quest" aria-hidden="true"></span><b>任務</b>
+          <span class="squad-city-badge" id="squad-city-assigned" hidden></span>
+        </button>
+        <button type="button" class="squad-city-shortcut" data-city-action="profile">
+          <span class="squad-city-symbol is-profile" aria-hidden="true"></span><b>角色</b>
+        </button>
+        <button type="button" class="squad-city-shortcut" data-city-action="school">
+          <span class="squad-city-symbol is-trial" aria-hidden="true"></span><b>小學堂</b>
+        </button>
       </div>
-      <div class="squad-routes">
-        <span class="squad-route"><small>開發</small><b id="squad-dev-route">—</b></span>
-        <span class="squad-route"><small>銷售</small><b id="squad-sal-route">—</b></span>
+      <div class="squad-city-duo" aria-label="你的雙路線夥伴">
+        <button type="button" class="squad-city-hero is-dev" data-city-action="hero" aria-haspopup="dialog" aria-label="查看開發夥伴">
+          <span class="squad-city-figure"><img id="squad-city-art" alt="" decoding="async"></span>
+          <span class="squad-city-name" id="squad-city-name"></span>
+        </button>
+        <button type="button" class="squad-city-hero is-sal" data-city-action="sales" aria-haspopup="dialog" aria-label="查看銷售夥伴">
+          <span class="squad-city-figure"><canvas id="squad-city-sales-art" class="squad-duo-sales" width="535" height="802" aria-hidden="true"></canvas></span>
+          <span class="squad-city-name" id="squad-city-sales-name"></span>
+        </button>
       </div>
-    </section>
-
-    <section class="sq-panel squad-buddy" id="squad-buddy" aria-label="今日陪伴角色">
-      <div class="squad-buddy-art" id="squad-buddy-art"></div>
-      <div class="squad-buddy-main">
-        <div class="squad-buddy-tag"><span class="sq-badge sq-badge--blue">今日陪伴</span><b id="squad-buddy-name"></b><small id="squad-buddy-role"></small></div>
-        <button type="button" class="sq-bubble squad-buddy-say" id="squad-buddy-say" aria-live="polite" title="換一句"></button>
+      <div class="squad-city-shortcuts">
+        <button type="button" class="squad-city-shortcut" data-city-action="summon">
+          <span class="squad-city-symbol is-summon" aria-hidden="true"></span><b>召喚</b>
+        </button>
+        <button type="button" class="squad-city-shortcut" data-city-action="roleplay">
+          <span class="squad-city-symbol is-roleplay" aria-hidden="true"></span><b>AI 對練</b>
+        </button>
       </div>
-    </section>
-
-    ${squadSalesRoster()}
-
-    <section class="squad-next" id="squad-next" aria-label="下一步行動">
-      <div class="sq-panel-title squad-next-title"><b>下一步行動</b></div>
-    </section>
-
-    <section class="sq-panel squad-alerts" aria-label="情境提醒">
-      <div class="sq-panel-title"><b>情境提醒</b></div>
-      <div id="squad-alert-list"></div>
-    </section>
-
-    <section class="sq-panel squad-today" aria-label="今日任務">
-      <div class="sq-panel-title"><b>今日任務</b><small id="squad-today-count"></small></div>
-      <div id="squad-task-list"></div>
-    </section>
-
-
-    <section class="sq-panel squad-party" aria-label="我的夥伴隊伍">
-      <div class="sq-panel-title"><b>我的收藏夥伴</b><button type="button" class="squad-link" onclick="switchTab('tab-showcase')">編隊 ›</button></div>
-      <div class="squad-party-row" id="squad-party-row"></div>
-    </section>`;
+    </div>
+    <div class="squad-city-footer">
+      <button type="button" class="squad-city-quest" data-city-action="quests">
+        <span class="squad-city-quest-icon squad-city-symbol is-quest" aria-hidden="true"></span>
+        <span class="squad-city-quest-text"><small>主線 <span id="squad-city-quest-count"></span></small><strong id="squad-city-quest-title"></strong></span>
+      </button>
+      <button type="button" class="squad-entry-button squad-city-go" data-city-action="adventure">
+        <span class="squad-city-symbol is-map" aria-hidden="true"></span>
+        <strong>冒險地圖</strong>
+      </button>
+    </div>
+    <dialog class="squad-login squad-city-dialog" aria-labelledby="squad-city-dialog-title">
+      <header class="squad-login-header">
+        <h2 id="squad-city-dialog-title"></h2>
+        <button type="button" class="squad-login-close" aria-label="關閉">×</button>
+      </header>
+      <div class="squad-city-dialog-body"></div>
+    </dialog>`;
   lobby.appendChild(dash);
-  // 既有「出發冒險／全部任務」整塊搬進「下一步行動」（節點與 id 不變，v4RenderLobby 照常更新）
-  const floor = lobby.querySelector('.v4-lobby-floor');
-  if (floor) document.getElementById('squad-next').appendChild(floor);
-  document.getElementById('squad-buddy-say').addEventListener('click', () => { squadSayIndex++; squadRenderBuddyLine(); });
-}
 
-function squadBuddy() { return squadForDevCode(squadSafe(() => v4DevCode(), 'A')); }
-
-function squadLines() {
-  const c = squadBuddy();
-  if (!c) return [];
-  const p = squadSafe(() => v4Player(), { name: '新星' });
-  const quest = squadSafe(() => v4CurrentMainQuest(), { current: null });
-  const target = squadSafe(() => v4TargetBuilding(), null);
-  const pending = squadSafe(() => v4ManagerPending(), 0);
-  const vars = { name: p.name, quest: quest.current?.title || '', target: target?.name || '', count: pending };
-  const lines = [];
-  if (quest.current) lines.push(squadLine(c.id, 'quest', vars));
-  if (target && quest.current) lines.push(squadLine(c.id, 'target', vars));
-  if (pending > 0) lines.push(squadLine(c.id, 'manager', vars));
-  if (!quest.current) lines.push(squadLine(c.id, 'done', vars));
-  lines.push(squadLine(c.id, 'greet', vars, 0), squadLine(c.id, 'greet', vars, 1));
-  return lines.filter(Boolean);
-}
-function squadRenderBuddyLine() {
-  const say = document.getElementById('squad-buddy-say');
-  const c = squadBuddy();
-  if (!say || !c) return;
-  const lines = squadLines();
-  say.innerHTML = `${squadEsc(lines[squadSayIndex % lines.length] || '')}<span class="sq-bubble-note">點一下換一句・台詞暫定</span>`;
+  const dialog = dash.querySelector('dialog');
+  const showDetails = (title, content) => {
+    dialog.querySelector('h2').textContent = title;
+    dialog.querySelector('.squad-city-dialog-body').innerHTML = content;
+    dialog.showModal();
+  };
+  const openAcademy = subtab => {
+    switchAcademySubtab(subtab);
+    switchTab('tab-academy');
+  };
+  const actions = {
+    quests: () => switchTab('tab-tasks'),
+    profile: () => switchTab('tab-handbook'),
+    summon: () => switchTab('tab-showcase'),
+    school: () => openAcademy('school'),
+    roleplay: () => openAcademy('roleplay'),
+    adventure: () => v4GoAdventure(),
+    hero: () => {
+      const buddy = squadForDevCode(v4DevCode());
+      if (!buddy) return;
+      const line = squadLine(buddy.id, 'greet', { name: v4Player().name }, 0);
+      showDetails(buddy.name, `<div class="squad-duo-bio">
+        <p class="squad-duo-bio-role">開發 · ${squadEsc(buddy.role)}</p>
+        <p>${squadEsc(buddy.trait)}</p><blockquote>「${squadEsc(line)}」</blockquote>
+      </div>`);
+    },
+    sales: () => {
+      const code = v4SalCode();
+      const buddy = squadForSalCode(code);
+      if (!buddy) return;
+      showDetails(buddy.name, `<div class="squad-duo-bio">
+        <p class="squad-duo-bio-role">銷售 · ${squadEsc(salStyleDefinitions[code].name)}</p>
+        <p>${squadEsc(buddy.guidance)}</p><blockquote>「${squadEsc(buddy.quote)}」</blockquote>
+      </div>`);
+    }
+  };
+  dialog.querySelector('.squad-login-close').onclick = () => dialog.close();
+  dash.querySelectorAll('[data-city-action]').forEach(button => {
+    button.onclick = actions[button.dataset.cityAction];
+  });
 }
 
 function squadRenderDash() {
-  if (!document.getElementById('squad-dash')) return;
-  const set = (id, v) => { const el = document.getElementById(id); if (el && el.textContent !== String(v)) el.textContent = v; };
-  const p = squadSafe(() => v4Player(), { name: '新星', level: 1, exp: 0, expPct: 0 });
-  set('squad-lv', p.level);
-  set('squad-name', p.name);
-  const inLevel = ((p.exp % 60) + 60) % 60;
-  document.getElementById('squad-exp-fill').style.width = p.expPct + '%';
-  document.getElementById('squad-exp-bar').setAttribute('aria-valuenow', String(inLevel));
-  set('squad-exp-text', `EXP ${inLevel} / 60・再 ${60 - inLevel} 升 Lv.${p.level + 1}`);
-  const dev = squadSafe(() => v4DevCode(), 'A');
-  const sal = squadSafe(() => v4SalCode(), 'D');
-  set('squad-dev-route', squadSafe(() => devStyleDefinitions[dev].name, '—'));
-  const salesPartner = squadForSalCode(sal);
-  const salesRoute = squadSafe(() => salStyleDefinitions[sal].name, '—');
-  set('squad-sal-route', salesPartner ? `${salesPartner.name} · ${salesRoute}` : salesRoute);
-
-  // 今日陪伴
-  const c = squadBuddy();
-  const buddy = document.getElementById('squad-buddy');
-  buddy.hidden = !c;
-  if (c) {
-    buddy.style.setProperty('--sq-c', c.color);
-    const art = document.getElementById('squad-buddy-art');
-    if (art.dataset.id !== c.id) { art.dataset.id = c.id; art.innerHTML = squadArtHTML(c.id, { alt: `${c.name}（${c.role}）` }); }
-    set('squad-buddy-name', c.name);
-    set('squad-buddy-role', c.role);
-    squadRenderBuddyLine();
+  const dash = document.getElementById('squad-dash');
+  if (!dash) return;
+  const buddy = squadForDevCode(v4DevCode());
+  const art = dash.querySelector('#squad-city-art');
+  if (buddy && art.dataset.character !== buddy.id) {
+    art.dataset.character = buddy.id;
+    art.src = squadAsset(buddy.id).src;
+    dash.style.setProperty('--city-portrait', `url("${art.src}")`);
+    dash.querySelector('#squad-city-name').textContent = buddy.name;
+    dash.querySelector('.squad-city-hero.is-dev').setAttribute('aria-label', `查看${buddy.name}的角色介紹`);
+  }
+  const salesCode = v4SalCode();
+  const sales = squadForSalCode(salesCode);
+  const salesArt = dash.querySelector('#squad-city-sales-art');
+  if (sales && salesArt.dataset.paintCode !== salesCode) {
+    salesArt.className = `squad-duo-sales is-${salesCode.toLowerCase()}`;
+    dash.querySelector('#squad-city-sales-name').textContent = sales.name;
+    dash.querySelector('.squad-city-hero.is-sal').setAttribute('aria-label', `查看${sales.name}的角色介紹`);
+    squadPaintSalesCharacter(salesArt, salesCode);
   }
 
-  // 情境提醒
-  const pending = squadSafe(() => v4ManagerPending(), 0);
-  const target = squadSafe(() => v4TargetBuilding(), null);
-  const alerts = [];
-  if (pending > 0) alerts.push({ icon: '📜', title: `公會長指派 ${pending} 件待完成`, sub: '到冒險日誌查看並回報', act: "switchTab('tab-tasks')" });
-  if (target) alerts.push({ icon: '📍', title: `今日目標：${target.name}`, sub: '從冒險地圖出發', act: 'v4GoAdventure()' });
-  alerts.push({ icon: '🎁', title: '本期限時召喚 UP 開放中', sub: '到夥伴頁召喚與編隊', act: "switchTab('tab-showcase')" });
-  document.getElementById('squad-alert-list').innerHTML = alerts.map(a =>
-    `<button type="button" class="sq-row" onclick="${a.act}"><span class="sq-row-icon" aria-hidden="true">${a.icon}</span><span class="sq-row-main"><b>${squadEsc(a.title)}</b><small>${squadEsc(a.sub)}</small></span><span class="sq-row-go" aria-hidden="true">›</span></button>`).join('');
-
-  // 今日任務：目前路線未完成、已解鎖的任務（只讀，最多 3 筆）
-  const routeKey = squadSafe(() => currentActiveRouteKey || 'dev', 'dev');
-  const open = squadSafe(() => routeTasksData[routeKey].slots.filter(s => !s.isCompleted && !s.isHidden), []);
-  set('squad-today-count', `${open.length} 項進行中`);
-  document.getElementById('squad-task-list').innerHTML = open.length
-    ? open.slice(0, 3).map(s => `<button type="button" class="sq-row" onclick="switchTab('tab-tasks')"><span class="sq-row-icon" aria-hidden="true">${String(s.tag || '').startsWith('主線') ? '⭐' : '🗒️'}</span><span class="sq-row-main"><b>${squadEsc(s.title)}</b><small>${squadEsc(s.tag || '')}${s.rewardExp ? `・EXP +${s.rewardExp}` : ''}${s.rewardCoins ? `・🪙 ${s.rewardCoins}` : ''}</small></span><span class="sq-row-go" aria-hidden="true">›</span></button>`).join('')
-    : '<p class="squad-empty">今日任務都完成了！</p>';
-
-  // 收藏夥伴（既有 IP，不由開發夥伴取代）
-  const mates = squadSafe(() => v4LobbyPartners(), []);
-  const row = document.getElementById('squad-party-row');
-  const key = mates.map(m => m.id + ':' + squadSafe(() => getEquippedFigurineStars(m.id), 1)).join(',');
-  if (row.dataset.key !== key) {
-    row.dataset.key = key;
-    row.innerHTML = mates.length
-      ? mates.map(m => `<button type="button" class="squad-party-mate" onclick="switchTab('tab-showcase')" aria-label="夥伴 ${squadEsc(m.name)}">${squadSafe(() => v4FigArtHTML(m.id, { alt: '' }), '')}<small>${squadEsc(m.name)}</small></button>`).join('')
-      : '<p class="squad-empty">到夥伴頁召喚第一位夥伴吧！</p>';
-  }
+  const quest = v4CurrentMainQuest();
+  const questTitle = quest.current?.title || '主線全部完成';
+  const questButton = dash.querySelector('.squad-city-quest');
+  questButton.setAttribute('aria-label', `主線任務：${questTitle}`);
+  dash.querySelector('#squad-city-quest-title').textContent = questTitle;
+  dash.querySelector('#squad-city-quest-count').textContent = `${quest.done} / ${quest.total}`;
+  const badge = dash.querySelector('#squad-city-assigned');
+  const pending = v4ManagerPending();
+  badge.textContent = pending > 9 ? '9+' : pending;
+  badge.hidden = pending <= 0;
 }
+
 
 /* ---------- 包裝既有畫面函式 ---------- */
 (function squadInit() {
@@ -495,6 +517,10 @@ function squadRenderDash() {
     v4RenderAwaken = function (...args) { const r = original.apply(this, args); squadSafe(squadRenderFound); return r; };
   }
   squadBuildDash();
+  document.getElementById('squad-back-home').onclick = () => {
+    switchTab('tab-lobby');
+    document.getElementById('squad-city-title')?.focus({ preventScroll: true });
+  };
   if (typeof v4RenderLobby === 'function') {
     const original = v4RenderLobby;
     v4RenderLobby = function (...args) { const r = original.apply(this, args); squadSafe(squadRenderDash); return r; };

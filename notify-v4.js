@@ -68,14 +68,14 @@ function v4NotifyScan() {
 }
 
 function v4BuildNotify() {
-  const hud = document.getElementById('v4-hud');
+  const hud = document.querySelector('#v4-hud .v4-hud-actions');
   if (!hud || document.getElementById('v4-notify-btn')) return;
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'v4-notify-btn';
   btn.className = 'v4-notify-btn';
   btn.setAttribute('aria-label', '通知');
-  btn.innerHTML = '<span aria-hidden="true">🔔</span><i id="v4-notify-badge" hidden></i>';
+  btn.innerHTML = `${V4_ICON.bell}<i id="v4-notify-badge" hidden></i>`;
   btn.addEventListener('click', v4OpenNotify);
   const admin = hud.querySelector('.ta-entry');
   admin ? hud.insertBefore(btn, admin) : hud.appendChild(btn);
@@ -114,14 +114,14 @@ function v4CloseNotify() { document.getElementById('v4-notify-modal')?.classList
 
 /* ---------- 示範：切換新人（正式版每位新人用自己的帳號登入） ---------- */
 function v4BuildRookieSwitch() {
-  const hud = document.getElementById('v4-hud');
+  const hud = document.querySelector('#v4-hud .v4-hud-actions');
   if (!hud || document.getElementById('v4-rookie-btn')) return;
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.id = 'v4-rookie-btn';
   btn.className = 'v4-notify-btn';
   btn.setAttribute('aria-label', '切換新人（示範）');
-  btn.innerHTML = '<span aria-hidden="true">👤</span>';
+  btn.innerHTML = V4_ICON.hero;
   btn.addEventListener('click', v4OpenRookieSwitch);
   document.getElementById('v4-notify-btn')?.before(btn);
 }

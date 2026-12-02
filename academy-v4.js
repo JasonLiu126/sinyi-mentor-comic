@@ -207,8 +207,8 @@ window.addEventListener('DOMContentLoaded', () => {
   const academyTabs = document.getElementById('acad-subtab-school')?.parentElement;
   if (academyTabs) {
     academyTabs.id = 'v4-academy-tabs';
-    document.getElementById('acad-subtab-school').innerHTML = '<span>🗼</span> <span>試煉之塔</span>';
-    document.getElementById('acad-subtab-roleplay').innerHTML = '<span>⚔</span> <span>實戰對練</span>';
+    document.getElementById('acad-subtab-school').textContent = '知識小學堂';
+    document.getElementById('acad-subtab-roleplay').textContent = 'AI 實戰對練';
   }
   const wrap = (name, after) => {
     if (typeof window[name] !== 'function') return;
