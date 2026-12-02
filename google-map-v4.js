@@ -1,9 +1,10 @@
 const v4GoogleMap = (() => {
   const storageKey = 'sinyi-google-maps-browser-key';
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+  const published = location.origin === 'https://jasonliu126.github.io' && location.pathname.startsWith('/sinyi-mentor-comic/');
   const showSettings = local && new URLSearchParams(location.search).get('mapSettings') === '1';
   let tab, canvas, settings;
-  let frame, loadTimeout, selected;
+  let frame, loadTimeout, selected, publishedConfig;
 
   function readKey() {
     try { return sessionStorage.getItem(storageKey) || ''; }
@@ -28,7 +29,7 @@ const v4GoogleMap = (() => {
   }
 
   function build(mapTab, stage, card) {
-    if (!local) return;
+    if (!local && !published) return;
     tab = mapTab;
     canvas = document.createElement('div');
     canvas.id = 'v4-google-map';
@@ -90,9 +91,18 @@ const v4GoogleMap = (() => {
     });
   }
 
-  function load() {
-    const key = local && readKey();
-    if (key && canvas && !frame && !tab.classList.contains('hidden')) connect(key);
+  function readPublishedKey() {
+    return fetch('./google-maps-config.json', { cache: 'no-store' })
+      .then(response => response.ok ? response.json() : null)
+      .then(config => typeof config?.browserKey === 'string' ? config.browserKey.trim() : '')
+      .catch(() => '');
+  }
+
+  async function load() {
+    if (!canvas || frame || tab.classList.contains('hidden')) return;
+    if (published) publishedConfig ??= readPublishedKey();
+    const key = local ? readKey() : await publishedConfig;
+    if (key && !frame && !tab.classList.contains('hidden')) connect(key);
   }
 
   function connect(key) {
@@ -101,7 +111,7 @@ const v4GoogleMap = (() => {
     showStatus('正在載入 Google 地圖…');
     const nextFrame = document.createElement('iframe');
     nextFrame.title = 'Google 地圖';
-    nextFrame.src = './google-map-frame.html?v=sq26';
+    nextFrame.src = './google-map-frame.html?v=sq28';
     nextFrame.addEventListener('load', () => {
       if (frame === nextFrame) {
         nextFrame.contentWindow.postMessage({ type: 'sinyi-map-connect', key, markers: v4MarketMap.markerData, selected }, location.origin);

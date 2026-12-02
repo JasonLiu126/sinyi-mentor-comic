@@ -1,0 +1,56 @@
+name: Deploy site to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+
+      - name: Prepare the public site
+        shell: bash
+        env:
+          GOOGLE_MAPS_BROWSER_KEY: ${{ secrets.GOOGLE_MAPS_BROWSER_KEY }}
+        run: |
+          set -euo pipefail
+          site_dir="$RUNNER_TEMP/pages"
+          mkdir -p "$site_dir"
+          git archive HEAD | tar --extract --exclude='.github' --directory="$site_dir"
+          node -e '
+            const fs = require("node:fs");
+            const key = (process.env.GOOGLE_MAPS_BROWSER_KEY || "").trim();
+            fs.writeFileSync(process.argv[1], JSON.stringify(key ? { browserKey: key } : {}));
+            console.log(key ? "Google Maps browser configuration generated." : "No browser key configured. Publishing with the schematic map.");
+          ' "$site_dir/google-maps-config.json"
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v4
+        with:
+          path: ${{ runner.temp }}/pages
+
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4

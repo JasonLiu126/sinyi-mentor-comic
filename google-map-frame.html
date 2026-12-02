@@ -16,7 +16,9 @@
 <div id="map"></div>
 <script>
   (() => {
-    if (window.parent === window || !['127.0.0.1', 'localhost'].includes(location.hostname)) return;
+    const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
+    const published = location.origin === 'https://jasonliu126.github.io' && location.pathname.startsWith('/sinyi-mentor-comic/');
+    if (window.parent === window || (!local && !published)) return;
     const notify = (type, id) => window.parent.postMessage({ type, id }, location.origin);
 
     function connect(event) {
@@ -75,6 +77,7 @@
       const params = new URLSearchParams({
         key, callback: 'sinyiGoogleMapReady', loading: 'async', v: 'quarterly', language: 'zh-TW', region: 'TW'
       });
+      if (published) params.set('auth_referrer_policy', 'origin');
       const script = document.createElement('script');
       script.src = 'https://maps.googleapis.com/maps/api/js?' + params;
       script.async = true;
