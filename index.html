@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="./anim-v5.css?v=c1">
   <link rel="stylesheet" href="./design-tokens.css?v=sq1">
   <link rel="stylesheet" href="./components.css?v=sq1">
-  <link rel="stylesheet" href="./squad-theme.css?v=sq16">
+  <link rel="stylesheet" href="./squad-theme.css?v=sq27">
   <link rel="stylesheet" href="./comic-theme.css?v=sq10">
 </head>
 <body class="bg-slate-900 font-sans text-slate-900 select-none antialiased min-h-screen flex items-center justify-center p-0 sm:p-2">
@@ -160,11 +160,8 @@
         </div>
 
         <!-- 任務池列表 -->
-        <div class="space-y-2">
-          <div class="flex justify-between items-center px-1">
-            <span id="tasks-pool-title" class="text-xs font-black text-slate-800">接下來的挑戰</span>
-            <span class="text-[9px] text-slate-500 font-bold">完成解鎖更多情資</span>
-          </div>
+        <div id="v4-journal-queue">
+          <span id="tasks-pool-title" class="sr-only">接下來的挑戰</span>
           <div id="tasks-slots-container" class="space-y-2">
             <!-- 動態注入任務槽 -->
           </div>
@@ -176,7 +173,7 @@
       <!-- ======================================================== -->
       <section id="tab-map" class="space-y-3 hidden">
         <!-- 頂部查詢切換列 -->
-        <div class="flex items-center justify-between bg-white p-2 rounded-2xl lego-card-sm">
+        <div id="v4-map-search">
           <div class="flex space-x-1">
             <button onclick="switchMapQueryMode('community')" id="btn-query-comm" class="px-3 py-1 rounded-xl text-xs font-black bg-sinyi-green text-white border border-slate-900 transition-all">
               社區查詢
@@ -185,10 +182,6 @@
               案源查詢
             </button>
           </div>
-          <!-- 建築圖例說明按鈕 -->
-          <button onclick="openModal('modal-building-legend')" class="text-[10px] font-bold text-slate-600 hover:text-slate-900 flex items-center gap-1 bg-slate-100 px-2 py-1 rounded-lg border border-slate-300">
-            <span>ℹ️ 建築圖例說明</span>
-          </button>
         </div>
 
         <!-- 4大物件狀態色彩過濾列 (PRD 規格) -->
@@ -1137,7 +1130,7 @@
   </div>
   <script src="./character-policy.js?v=abb28819c7b7"></script>
   <script src="./evolution-data.js?v=7134410a7f47"></script>
-  <script src="./app.js?v=sq7"></script>
+  <script src="./app.js?v=sq25"></script>
   <script src="./family.js?v=bf0ee59a3545"></script>
   <script src="./super-sales.js?v=8eeb18e57d8f"></script>
   <script src="./cabinet-carousel.js?v=4f619899df19"></script>
@@ -1148,29 +1141,31 @@
   <script src="./mentor-float.js?v=5b0843a4ec9a"></script>
   <script src="./route-profiles.js?v=b7af34db0ffc"></script>
   <script src="./formal-features.js?v=sq11"></script>
-  <script src="./manager-tasks.js?v=c1"></script>
+  <script src="./manager-tasks.js?v=c2"></script>
 <script src="./formal-pages-training.js?v=cb215507bffd"></script>
 <script src="./formal-pages.js?v=d1862fd8eb1a"></script>
-<script src="./formal-local.js?v=c1"></script>
+<script src="./formal-local.js?v=sq25"></script>
 <script src="./formal-youtube.js?v=6cefe2468e07"></script>
 <script src="./formal-training.js?v=161496be6e14"></script>
 <script src="./rookie-v4.js?v=c1"></script>
 <script src="./v4-adapters.js?v=c1"></script>
-<script src="./lobby-v4.js?v=sq10"></script>
-<script src="./journal-v4.js?v=sq14"></script>
-<script src="./map-v4.js?v=c1"></script>
+<script src="./lobby-v4.js?v=sq25"></script>
+<script src="./journal-v4.js?v=sq19"></script>
+<script src="./market-snapshot.js?v=sq27"></script>
+<script src="./google-map-v4.js?v=sq27"></script>
+<script src="./map-v4.js?v=sq26"></script>
 <script src="./handbook-v4.js?v=c1"></script>
-<script src="./showcase-v4.js?v=c1"></script>
+<script src="./showcase-v4.js?v=c2"></script>
 <script src="./academy-v4.js?v=c2"></script>
 <script src="./global-v4.js?v=sq7"></script>
 <script src="./trip-catalog.local.js" onerror="this.remove()"></script>
 <script src="./content-v4.js?v=r1125m"></script>
-<script src="./task-verify-v4.js?v=r1125m"></script>
+<script src="./task-verify-v4.js?v=sq20"></script>
 <script src="./notify-v4.js?v=sq10"></script>
 <script src="./anim-v5.js?v=sq6"></script>
 <script src="./squad-characters.js?v=sq2"></script>
 <script src="./character-dialogues.js?v=sq1"></script>
 <script src="./character-assets.js?v=sq2"></script>
-<script src="./squad-ui.js?v=sq14"></script>
+<script src="./squad-ui.js?v=sq17"></script>
 </body>
 </html>

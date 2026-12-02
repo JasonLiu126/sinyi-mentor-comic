@@ -1,25 +1,13 @@
 /* =========================================================
    V4 冒險地圖（#tab-map）＋探索副本（#building-detail-panel）
-   - 地圖：舊的地圖舞台保留在 DOM（隱藏），新舞台的六角地標仍呼叫 selectMapBuilding。
+   - 地圖總覽使用公開社區資料，既有勘查則由任務頁進入。
    - 探索副本：既有 9 欄勘查表單（formal-local.js）原封不動，外面加「情報拼圖」：
      點碎片 → 數字鍵盤／文字框寫回原本的 input，並觸發原本的 input 事件；
      暫存／送審／核可／領獎仍由原本的表單與按鈕處理。
-   - 11/24：地圖只開放新人 D1 範圍內的大樓（目前 b1～b3 視為 D1），每一棟是一個勘查任務；
-     店長核可後才顯示完整資訊；D1 全部核可後解鎖整張地圖，D1 以外只能瀏覽、不當任務。
    ========================================================= */
 
-// 地圖版面設定（百分比座標）；stars＝難度星等（顯示用）
-const V4_MAP_LAYOUT = {
-  b1: { x: 46, y: 36, stars: 2 },
-  b2: { x: 72, y: 28, stars: 3 },
-  b3: { x: 18, y: 22, stars: 1 }
-};
-const V4_MAP_DECOR = [
-  { kind: 'base', x: 23, y: 55, label: '分店據點' },
-  { kind: 'fog', x: 78, y: 62, label: 'D1 以外' },
-  { kind: 'fog', x: 14, y: 84, label: 'D1 以外' }
-];
-const V4_PLAYER_POS = { x: 30, y: 80 };
+const V4_MARKET_OVERVIEW_POSITIONS = [[56, 45], [80, 58], [25, 70], [23, 34]];
+let v4SelectedMarketId = v4MarketMap.markerData[0].id;
 // 情報拼圖：9 塊碎片＝既有 9 欄（順序＝3×3 由左上到右下）
 const V4_PIECES = [
   { key: 'age', label: '屋齡', unit: '年', numeric: true },
@@ -32,7 +20,6 @@ const V4_PIECES = [
   { key: 'management', label: '物業管理', numeric: false },
   { key: 'observation', label: '現場觀察', numeric: false }
 ];
-const V4_HEX = 'polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%)';
 const V4_CASTLE = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21 V9 H7 V6 H10 V9 H14 V6 H17 V9 H20 V21 Z"/><path d="M10 21 V16 A2 2 0 0 1 14 16 V21"/></svg>';
 
 let v4ActivePiece = null;
@@ -41,37 +28,24 @@ let v4ActivePiece = null;
 function v4Records() { return v4Safe(() => localRecords, []); }
 function v4RecordOf(id) { return v4Records().find(r => r.building === id) || null; }
 function v4SurveyMission() { return v4Safe(() => routeTasksData.dev.slots.find(s => s.type === 'navigate_map'), null); }
-function v4BuildingIds() { return v4Safe(() => Object.keys(buildingDatabase), []); }
-function v4ExploreRate() {
-  const ids = v4BuildingIds();
-  const approved = ids.filter(id => v4RecordOf(id)?.status === 'approved').length;
-  return { approved, total: ids.length, pct: ids.length ? Math.round(approved / ids.length * 100) : 0 };
-}
-// D1 全部核可才解鎖整張地圖
-function v4D1Cleared() { const r = v4ExploreRate(); return r.total > 0 && r.approved >= r.total; }
-function v4BuildingState(id) {
-  const record = v4RecordOf(id);
-  if (record?.status === 'approved') return 'explored';
-  if (v4TargetBuilding()?.id === id) return 'target';
-  return 'open';
-}
 function v4Stars(n, max = 3) { return '★'.repeat(n) + `<i>${'★'.repeat(Math.max(0, max - n))}</i>`; }
 
 /* ---------- 地圖 ---------- */
 function v4MapBackground() {
   return `<svg class="v4-map-bg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-    <defs><radialGradient id="v4-fog" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FFFFFF" stop-opacity="0.92"/><stop offset="1" stop-color="#FFFFFF" stop-opacity="0"/></radialGradient></defs>
-    <rect width="100" height="100" fill="#CDE8B5"/>
-    <path d="M0 15 L100 92" stroke="#FFFFFF" stroke-width="4"/>
-    <rect x="37" y="0" width="5" height="100" fill="#FFFFFF"/>
-    <rect x="0" y="62" width="100" height="4" fill="#FFFFFF"/>
-    <ellipse cx="74" cy="34" rx="11" ry="7" fill="#7FC25A" opacity="0.8"/>
-    <ellipse cx="22" cy="72" rx="14" ry="9" fill="#7FC25A" opacity="0.8"/>
-    <ellipse cx="8" cy="8" rx="30" ry="14" fill="url(#v4-fog)"/>
-    <ellipse cx="96" cy="10" rx="28" ry="16" fill="url(#v4-fog)"/>
-    <ellipse cx="88" cy="64" rx="26" ry="18" fill="url(#v4-fog)"/>
-    <ellipse cx="6" cy="92" rx="30" ry="14" fill="url(#v4-fog)"/>
-    <ellipse cx="100" cy="100" rx="30" ry="16" fill="url(#v4-fog)"/>
+    <rect width="100" height="100" fill="#e4edbf"/>
+    <path d="M0 0H34L17 18H0ZM0 59L20 48L31 66L23 89H0ZM68 52H100V75H81Z" fill="#a8d090"/>
+    <path d="M59 84Q67 76 78 79L100 86V100H57Z" fill="#a0d2d3"/>
+    <g fill="none" stroke-linejoin="round">
+      <path d="M-4 39L29 16H63L105 43 M38 -5L31 33L37 59L30 105 M-5 78L22 65H58L104 56 M66 -5L69 28L59 64L64 105" stroke="#a6ab87" stroke-width="7"/>
+      <path d="M-4 39L29 16H63L105 43 M38 -5L31 33L37 59L30 105 M-5 78L22 65H58L104 56 M66 -5L69 28L59 64L64 105" stroke="#fff7de" stroke-width="5.6"/>
+    </g>
+    <g fill="#b7c7a2" stroke="#92a080" stroke-width=".3">
+      <rect x="7" y="35" width="9" height="9" rx="1"/><rect x="38" y="24" width="9" height="11" rx="1"/>
+      <rect x="50" y="26" width="10" height="6" rx="1"/><rect x="75" y="46" width="10" height="7" rx="1"/>
+      <rect x="40" y="73" width="13" height="8" rx="1"/><rect x="43" y="87" width="10" height="10" rx="1"/>
+      <rect x="75" y="8" width="9" height="7" rx="1"/><rect x="85" y="10" width="11" height="11" rx="1"/>
+    </g>
   </svg>`;
 }
 
@@ -85,23 +59,25 @@ function v4BuildMap() {
   const region = document.createElement('div');
   region.id = 'v4-region';
   region.className = 'v4-region';
-  region.innerHTML = `<div><small class="v4-en">REGION · XINYI</small><b class="v4-serif">松智生活圈</b></div>
-    <div class="v4-region-rate"><span>D1 進度</span><b class="v4-en" id="v4-explore-pct">0%</b><div class="v4-expbar"><i id="v4-explore-bar"></i></div></div>`;
+  region.innerHTML = `<div><h2>冒險地圖</h2><span class="v4-map-area">台北市信義區</span></div>
+    <a class="v4-map-coordinate-source" href="https://data.taipei/dataset/detail?id=b7c8e724-1e98-45ee-a0bd-f3840623ed97" target="_blank" rel="noopener noreferrer">門牌座標 · 臺北市民政局</a>`;
   const stage = document.createElement('div');
   stage.id = 'v4-map-stage';
   stage.className = 'v4-map-stage';
   const card = document.createElement('div');
   card.id = 'v4-map-card';
   card.className = 'v4-map-card v4-frame';
-  (oldStage || tab.firstElementChild).before(region, stage, card);
+  tab.prepend(region);
+  (oldStage || document.getElementById('building-detail-panel'))?.before(stage, card);
+  v4GoogleMap.build(tab, stage, card);
 
   const panel = document.getElementById('building-detail-panel');
   if (panel && !document.getElementById('v4-explore-head')) {
     const head = document.createElement('div');
     head.id = 'v4-explore-head';
     head.innerHTML = `<button type="button" class="v4-back" onclick="v4ExitExplore()" aria-label="回到冒險地圖">‹</button>
-      <div class="v4-explore-title"><small class="v4-en" id="v4-explore-kicker">EXPLORING</small><b class="v4-serif" id="v4-explore-name">—</b></div>
-      <div class="v4-explore-count"><b class="v4-en" id="v4-explore-count">0</b><span class="v4-en">/ 9</span><small>碎片</small></div>`;
+      <div class="v4-explore-title"><small id="v4-explore-kicker">社區勘查</small><h2 id="v4-explore-name">—</h2></div>
+      <div class="v4-explore-count"><b id="v4-explore-count">0</b><span> / 9</span><small>情報碎片</small></div>`;
     panel.prepend(head);
     panel.children[1]?.classList.add('v4-old-detail-head');
     const tabs = document.getElementById('bsub-tab-summary')?.parentElement;
@@ -116,68 +92,38 @@ function v4BuildMap() {
 
 function v4RenderMap() {
   const stage = document.getElementById('v4-map-stage');
-  if (!stage) return;
-  const rate = v4ExploreRate();
-  document.getElementById('v4-explore-pct').textContent = `${rate.approved}/${rate.total}`;
-  document.getElementById('v4-explore-bar').style.width = rate.pct + '%';
-
-  const selected = v4Safe(() => currentSelectedBuildingId, null);
-  const target = v4TargetBuilding();
-  const targetPos = target && V4_MAP_LAYOUT[target.id];
-  const path = targetPos
-    ? `<svg class="v4-map-path" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M${V4_PLAYER_POS.x} ${V4_PLAYER_POS.y} Q ${(V4_PLAYER_POS.x + targetPos.x) / 2 + 14} ${(V4_PLAYER_POS.y + targetPos.y) / 2} ${targetPos.x} ${targetPos.y + 6}" fill="none" stroke="#E5413A" stroke-width="0.8" stroke-dasharray="2 1.6" vector-effect="non-scaling-stroke"/></svg>`
-    : '';
-  const markers = v4BuildingIds().map(id => {
-    const pos = V4_MAP_LAYOUT[id] || { x: 50, y: 50 };
-    const state = v4BuildingState(id);
-    const name = v4Safe(() => buildingDatabase[id].name, id);
-    return `<button type="button" class="v4-hex is-${state} ${id === selected ? 'is-selected' : ''}" style="left:${pos.x}%;top:${pos.y}%"
-      onclick="selectMapBuilding('${id}')" aria-label="${v4Esc(name)}（D1 大樓・${{ explored: '已完成', target: '勘查中', open: '未勘查' }[state]}）" aria-pressed="${id === selected}">
-      ${state === 'target' ? '<span class="v4-hex-alert" aria-hidden="true">!</span>' : ''}
-      <span class="v4-hex-shape">${V4_CASTLE}</span><span class="v4-hex-label">${v4Esc(name)}</span></button>`;
+  if (!stage || stage.childElementCount) return;
+  const markers = v4MarketMap.markerData.map(({ id, name }, index) => {
+    const [x, y] = V4_MARKET_OVERVIEW_POSITIONS[index];
+    return `<button type="button" class="v4-hex" style="left:${x}%;top:${y}%" data-market-id="${v4Esc(id)}" aria-label="${v4Esc(name)}">
+      <span class="v4-hex-shape" aria-hidden="true"><img src="./assets/v4/community-building.svg" alt="" width="23" height="23"></span><span class="v4-hex-label">${v4Esc(name.split('／')[0])}</span></button>`;
   }).join('');
-  const cleared = v4D1Cleared();
-  const decor = V4_MAP_DECOR.map(d => {
-    const locked = d.kind === 'fog' && !cleared;
-    const kind = d.kind === 'fog' ? (locked ? 'fog' : 'browse') : d.kind;
-    const label = d.kind === 'fog' ? (locked ? 'D1 完成後解鎖' : 'D1 以外・可瀏覽') : d.label;
-    return `<div class="v4-hex is-${kind}" style="left:${d.x}%;top:${d.y}%" title="${locked ? '先完成 D1 所有大樓的勘查，才會解鎖整張地圖' : 'D1 以外的社區只能瀏覽，不是任務'}">
-      <span class="v4-hex-shape">${locked ? '🔒' : V4_CASTLE}</span><span class="v4-hex-label">${label}</span></div>`;
-  }).join('');
-  const avatar = `<div class="v4-map-player" style="left:${V4_PLAYER_POS.x}%;top:${V4_PLAYER_POS.y}%;background-image:url('${v4ClassArt(v4DevCode())}')" aria-hidden="true"></div>`;
-  stage.innerHTML = v4MapBackground() + path + decor + markers + avatar;
-  v4RenderMapCard();
+  stage.innerHTML = v4MapBackground() + '<span class="v4-map-demo">社區位置示意</span>' + markers;
+  stage.querySelectorAll('[data-market-id]').forEach(button => {
+    button.onclick = () => v4SelectMarketCommunity(button.dataset.marketId, { reveal: true });
+  });
+  v4SelectMarketCommunity(v4SelectedMarketId);
 }
 
-function v4RenderMapCard() {
+function v4SelectMarketCommunity(id, { reveal = false, pan = false } = {}) {
   const card = document.getElementById('v4-map-card');
-  const id = v4Safe(() => currentSelectedBuildingId, null);
-  const b = v4Safe(() => buildingDatabase[id], null);
-  if (!card || !b) return;
-  const state = v4BuildingState(id);
-  const record = v4RecordOf(id);
-  const counts = {};
-  for (const l of b.listings || []) counts[l.statusName] = (counts[l.statusName] || 0) + 1;
-  const tagClass = { '可售': 'g', '潛案': 'y', '逾案': 'n', '開發機會': 'r' };
-  const mission = v4SurveyMission();
-  const reward = mission && !mission.isCompleted ? mission : null;
-  const statusText = record ? { pending: '店長審核中', approved: '已完成・完整資訊已開放', returned: '退回補正' }[record.status] : { target: 'D1 勘查任務', open: 'D1 勘查任務・未勘查' }[state];
-  card.innerHTML = `<div class="v4-map-card-top">
-      <span class="v4-hex-shape is-${state}">${V4_CASTLE}</span>
-      <div><b class="v4-serif">${v4Esc(b.name)} <span class="v4-stars">${v4Stars(V4_MAP_LAYOUT[id]?.stars || 1)}</span></b>
-      <div class="v4-tags"><span class="v4-tag is-status">${statusText}</span>${Object.entries(counts).map(([name, n]) => `<span class="v4-tag t-${tagClass[name] || 'n'}">${v4Esc(name)} ${n}</span>`).join('')}</div></div></div>
-    <div class="v4-drops"><span>掉落</span>${reward ? `<em class="v4-en">☆ +${reward.rewardExp || 20}</em><em class="v4-en">🪙 +${reward.rewardCoins || 150}</em>` : ''}<em class="v4-en">🧩 ×9</em></div>
-    <button type="button" class="v4-btn-gold v4-enter" onclick="v4EnterExplore()">${state === 'explored' ? '查看情報' : '進入探索'}</button>`;
+  if (!card || !v4MarketMap.markerData.some(marker => marker.id === id)) return;
+  v4SelectedMarketId = id;
+  document.querySelectorAll('#v4-map-stage [data-market-id]').forEach(button => {
+    const active = button.dataset.marketId === id;
+    button.classList.toggle('is-selected', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+  v4MarketMap.renderCard(card, id);
+  v4GoogleMap.select(id, pan);
+  if (reveal) {
+    const title = card.querySelector('h3');
+    title.focus({ preventScroll: true });
+    title.scrollIntoView({ block: 'nearest' });
+  }
 }
 
 /* ---------- 探索副本 ---------- */
-function v4EnterExplore() {
-  const tab = document.getElementById('tab-map');
-  tab?.classList.add('v4-exploring');
-  if (typeof switchBuildingSubtab === 'function') switchBuildingSubtab('summary');
-  document.getElementById('app-main-scroll')?.scrollTo({ top: 0 });
-  v4RenderExploreHead();
-}
 function v4ExitExplore() {
   document.getElementById('tab-map')?.classList.remove('v4-exploring');
   v4RenderMap();
@@ -198,7 +144,7 @@ function v4RenderExploreHead() {
   const b = v4Safe(() => buildingDatabase[id], null);
   if (!b || !document.getElementById('v4-explore-head')) return;
   const record = v4RecordOf(id);
-  document.getElementById('v4-explore-kicker').textContent = record?.status === 'approved' ? 'CLEARED' : 'EXPLORING';
+  document.getElementById('v4-explore-kicker').textContent = record?.status === 'approved' ? '勘查完成' : '社區勘查';
   document.getElementById('v4-explore-name').textContent = b.name;
   document.getElementById('v4-explore-count').textContent = v4PieceCount();
 }
@@ -446,6 +392,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (tabId === 'tab-map') {
       document.getElementById('tab-map')?.classList.remove('v4-exploring');
       v4RenderMap();
+      v4GoogleMap.load();
     }
     return result;
   };

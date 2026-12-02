@@ -1,5 +1,5 @@
 /* =========================================================
-   V4 冒險日誌（#tab-tasks）＋懸賞板＋委託詳情外觀
+   V4 冒險日誌（#tab-tasks）＋委託詳情外觀
    - 任務資料、完成判定、領獎全部沿用 routeTasksData 與既有函式，
      這裡只負責重畫外觀；按鈕仍呼叫 openTaskActionModal / handleHeroAction。
    ========================================================= */
@@ -11,12 +11,6 @@ const V4_CHAPTER_NAMES = {
   com: ['', '', '', '冒險者認證']
 };
 const V4_ROMAN = ['I', 'II', 'III'];
-// 主線金句（依章節輪流顯示；學長頭像旁）
-const V4_MENTOR_LINES = [
-  '每棟大樓都有一位守門人，先讓他記住你的名字。',
-  '情報是跑出來的，不是想出來的。',
-  '第一次開口最難，之後就是習慣。'
-];
 
 function v4RouteKey() { return v4Safe(() => currentActiveRouteKey, 'dev'); }
 
@@ -36,22 +30,16 @@ function v4Chapters(routeKey) {
     label: '👑', name: names[3] || hidden?.title || '章節完成', slot: hidden || null, crown: true,
     state: hidden ? (hidden.isCompleted ? 'done' : !hidden.isHidden && allMainDone ? 'current' : 'locked') : (allMainDone ? 'done' : 'locked')
   });
-  return { chapters, currentIndex };
+  return chapters;
 }
 
 function v4SlotKind(slot) {
   const tag = String(slot.tag || '');
-  const num = (tag.match(/\d+/) || [''])[0];
-  if (tag.startsWith('主線')) return { kind: 'main', label: 'MAIN ' + num };
-  if (tag.startsWith('隱藏')) return { kind: 'hidden', label: 'HIDDEN' };
-  if (tag.startsWith('支線')) return { kind: 'side', label: 'QUEST ' + num };
+  if (tag.startsWith('隱藏')) return { kind: 'hidden', label: '隱藏任務' };
+  if (tag.startsWith('支線')) return { kind: 'side', label: tag };
   return { kind: 'main', label: tag };
 }
 
-// 公會長指派給「目前業務」且待完成的任務
-function v4ManagerBounties() {
-  return v4Safe(() => managerTaskState.tasks.filter(t => t.member === managerTaskState.active && t.status === 'todo'), []);
-}
 /* ---------- 建立容器 ---------- */
 function v4BuildJournal() {
   const tab = document.getElementById('tab-tasks');
@@ -59,7 +47,7 @@ function v4BuildJournal() {
   const head = document.createElement('div');
   head.id = 'v4-journal-head';
   head.className = 'v4-section-head';
-  head.innerHTML = '<div><small class="v4-en">QUEST LOG</small><h2 class="v4-serif">冒險日誌</h2></div>';
+  head.innerHTML = '<h2>冒險日誌</h2>';
   tab.prepend(head);
 
   const routeSwitch = document.getElementById('route-tab-dev')?.parentElement;
@@ -73,17 +61,65 @@ function v4BuildJournal() {
   chapters.setAttribute('aria-label', '章節進度');
   (routeSwitch || head).after(chapters);
 
-  const pool = document.getElementById('tasks-pool-title')?.parentElement;
-  if (pool) pool.classList.add('v4-pool-head');
 }
 
-// 懸賞板（3 張圖釘單）：其他檔案在 DOMContentLoaded 才把面板插到主線卡後面，最後再放
-function v4BuildBountyNotes() {
-  if (document.getElementById('v4-bounty')) return;
-  const board = document.createElement('section');
-  board.id = 'v4-bounty';
-  board.innerHTML = '<div class="v4-section-head"><h3 class="v4-serif">懸賞板</h3><span>公會長指派・每日刷新</span></div><div class="v4-notes" id="v4-notes"></div>';
-  document.getElementById('tasks-hero-card')?.after(board);
+function v4RenderJournalPanels(tab) {
+  const panels = [
+    ['assigned', '店長指派', '.mt-member-panel'],
+    ['survey', '社區勘查', '#fl-community-task'],
+    ['queue', '其他任務', '#v4-journal-queue'],
+    ['report', '今日行程', '#v4-report-card']
+  ];
+  const pending = v4ManagerPending();
+  for (const [key, title, selector] of panels) {
+    const panel = tab.querySelector(selector);
+    if (!panel) continue;
+    let details = panel.closest('.v4-journal-panel');
+    if (!details) {
+      details = document.createElement('details');
+      details.className = 'v4-journal-panel';
+      const summary = document.createElement('summary');
+      const name = document.createElement('span');
+      name.textContent = title;
+      const indicator = document.createElement('span');
+      indicator.className = 'v4-journal-indicator';
+      indicator.setAttribute('aria-hidden', 'true');
+      summary.append(name, indicator);
+      details.append(summary, panel);
+      tab.append(details);
+    }
+    if (key === 'assigned') details.querySelector('summary > span').textContent = pending ? `${title}（${pending} 件待辦）` : title;
+  }
+}
+
+function v4RenderJournalMission(routeKey, slot) {
+  const hero = document.getElementById('tasks-hero-card');
+  if (!hero) return;
+  if (!slot) {
+    hero.innerHTML = '<span class="v4-journal-kicker">路線進度</span><h3>目前沒有待執行的任務</h3>';
+    return;
+  }
+  const status = typeof v4VerifyStatus === 'function' ? v4VerifyStatus(slot) : null;
+  const statusLabels = { pending: '審核中', returned: '待補正', waiting: '待同步', closed: '已結束' };
+  const isWaiting = !status && typeof v4InPool === 'function' && !v4InPool(slot.id);
+  const statusText = statusLabels[status] || (isWaiting ? '待派入' : '');
+  const actionText = status === 'returned' ? '修改回報' : statusText ? '查看任務' : slot.type === 'navigate_map' ? '前往地圖' : '開始任務';
+  hero.innerHTML = `
+    <div class="v4-journal-mission-top">
+      <span class="v4-journal-kicker">${v4Esc(v4SlotKind(slot).label)}</span>
+      ${statusText ? `<span class="v4-journal-status">${statusText}</span>` : ''}
+      <span class="squad-city-symbol is-quest" aria-hidden="true"></span>
+    </div>
+    <h3>${v4Esc(slot.title)}</h3>
+    ${slot.desc ? `<p>${v4Esc(slot.desc)}</p>` : ''}
+    <div class="v4-journal-rewards" aria-label="任務獎勵">
+      <span>金幣 +${slot.rewardCoins || 150}</span><span>EXP +${slot.rewardExp || 20}</span>
+    </div>
+    <button type="button" class="v4-journal-start">${actionText} <span aria-hidden="true">›</span></button>`;
+  hero.querySelector('button').onclick = () => {
+    if (statusText) openTaskActionModal(routeKey, slot.id);
+    else handleHeroAction(routeKey);
+  };
 }
 
 /* ---------- 重畫 ---------- */
@@ -95,49 +131,19 @@ function v4RenderJournal() {
   ['dev', 'sal', 'com'].forEach(k => document.getElementById('route-tab-' + k)?.setAttribute('aria-pressed', String(k === routeKey)));
 
   // 章節列
-  const { chapters, currentIndex } = v4Chapters(routeKey);
+  const chapters = v4Chapters(routeKey);
   const list = document.getElementById('v4-chapters');
   if (list) {
     list.innerHTML = chapters.map(ch => `<li class="v4-ch is-${ch.state} ${ch.crown ? 'is-crown' : ''}" ${ch.state === 'current' ? 'aria-current="step"' : ''}>
-      <span class="v4-ch-orb v4-serif">${ch.state === 'done' && !ch.crown ? '✓' : ch.label}</span>
-      <span class="v4-ch-name">${v4Esc(ch.name)}</span></li>`).join('');
+      <span class="v4-ch-orb" aria-hidden="true">${ch.state === 'done' ? '✓' : ch.label}</span>
+      <span class="v4-journal-visually-hidden">${v4Esc(ch.name)} · ${{done:'已完成',current:'進行中',locked:'未解鎖'}[ch.state]}</span></li>`).join('');
   }
 
-  // 主線卡：加章節標籤（主線卡內容由 switchRoute 每次重畫，所以每次補上）
-  const hero = document.getElementById('tasks-hero-card');
-  if (hero && !hero.querySelector('.v4-chapter-label')) {
-    const label = document.createElement('div');
-    label.className = 'v4-chapter-label v4-en';
-    const chapterNo = currentIndex >= 0 ? V4_ROMAN[currentIndex] || '👑' : '👑';
-    label.textContent = `CHAPTER ${chapterNo} · ${routeKey === 'com' ? '基本功' : '主線'}`;
-    hero.prepend(label);
-    const quote = document.createElement('p');
-    quote.className = 'v4-mentor-quote';
-    quote.innerHTML = `<span>「${v4Esc(V4_MENTOR_LINES[Math.max(0, currentIndex) % V4_MENTOR_LINES.length])}」</span>`;
-    hero.querySelector('h3')?.after(quote);
-  }
-
-  // 懸賞板：公會長指派與下一個主線
   const slots = v4Safe(() => routeTasksData[routeKey].slots, []);
-  const mains = slots.filter(s => /^(主線|支線)/.test(String(s.tag || '')) && !s.isCompleted);
-  const nextMain = mains[1] || mains[0] || null;
-  const bounty = v4ManagerBounties()[0];
-  const notes = [
-    bounty
-      ? { tag: 'BOUNTY', title: bounty.title, who: '公會長', reward: '指派', action: 'v4OpenBountyPanel()' }
-      : { tag: 'BOUNTY', title: '等待公會長指派', who: '公會長', reward: '—', action: 'v4OpenBountyPanel()', empty: true },
-    nextMain
-      ? { tag: v4SlotKind(nextMain).label.split(' ')[0], title: nextMain.title, who: '主線', reward: '+' + (nextMain.rewardCoins || 150), action: `openTaskActionModal('${routeKey}','${nextMain.id}')` }
-      : { tag: 'MAIN', title: '主線全部完成', who: '主線', reward: '✓', action: "switchTab('tab-lobby')", empty: true }
-  ];
-  const notesEl = document.getElementById('v4-notes');
-  if (notesEl) {
-    notesEl.innerHTML = notes.map((n, i) => `<button type="button" class="v4-note ${n.empty ? 'is-empty' : ''}" style="--tilt:${[-1.5, 1][i]}deg" onclick="${n.action}">
-      <span class="v4-pin" aria-hidden="true"></span><small class="v4-en">${n.tag}</small><b class="v4-serif">${v4Esc(n.title)}</b>
-      <span>委託人：${n.who}</span><em class="v4-serif">${v4Esc(n.reward)}</em></button>`).join('');
-  }
-
-  v4RenderStrips(routeKey, slots);
+  const current = slots.find(slot => !slot.isCompleted && !slot.isHidden);
+  v4RenderJournalMission(routeKey, current);
+  v4RenderStrips(routeKey, slots.filter(slot => slot !== current));
+  v4RenderJournalPanels(tab);
 }
 
 // 2-4 懸賞板：所有挑戰改成圖釘羊皮紙條（按鈕仍呼叫既有函式）
@@ -145,30 +151,22 @@ function v4RenderStrips(routeKey, slots) {
   const container = document.getElementById('tasks-slots-container');
   if (!container) return;
   // 每個功能只保留一個入口：公會長指派在下方「額外任務」面板操作、每日修練（阿義學長）已移除，這裡不再重複列出
-  const extra = [];
   const strips = slots.map(slot => {
     const { kind, label } = v4SlotKind(slot);
     const reward = `+${slot.rewardCoins || 150}`;
     let right;
-    if (slot.isHidden) right = `<span class="v4-lock">🔒 ${v4Esc(slot.desc || '')}</span>`;
-    else if (slot.isCompleted) right = '<span class="v4-stamp-done v4-en">CLEAR</span>';
+    if (slot.isHidden) right = '<span class="v4-lock">未解鎖</span>';
+    else if (slot.isCompleted) right = '<span class="v4-stamp-done">已完成</span>';
     // 11/24：不用接任務。任務庫裡的任務直接「執行」；還在待派清單的顯示「待派入」
     else if (typeof v4InPool === 'function' && !v4InPool(slot.id) && !v4Safe(() => v4VerifyLoad().reviews[slot.id], null)) right = '<span class="v4-lock">⏳ 待派入</span>';
     else right = `<button type="button" class="v4-btn-gold v4-strip-btn" onclick="openTaskActionModal('${routeKey}', '${slot.id}')">執行</button>`;
     const waiting = right.includes('待派入');
     return `<div class="v4-strip is-${kind} ${slot.isHidden || waiting ? 'is-locked' : ''} ${slot.isCompleted ? 'is-done' : ''}">
-      <span class="v4-pin" aria-hidden="true"></span>
-      <div class="v4-strip-body"><small class="v4-en">${v4Esc(label)} <i>${reward}</i> <i class="v4-exp">+${slot.rewardExp || 20}EXP</i></small>
-      <b class="v4-serif">${v4Esc(slot.title)}</b>${slot.isHidden ? '' : `<span>${v4Esc(slot.desc || '')}</span>`}</div>${right}</div>`;
+      <div class="v4-strip-body"><small>${v4Esc(label)} <i>${reward}</i> <i class="v4-exp">+${slot.rewardExp || 20} EXP</i></small>
+      <b>${v4Esc(slot.title)}</b>${slot.isHidden && slot.desc ? `<span>${v4Esc(slot.desc)}</span>` : ''}</div>${right}</div>`;
   });
-  container.innerHTML = extra.join('') + strips.join('');
+  container.innerHTML = strips.join('') || '<p class="v4-journal-empty">目前沒有其他任務。</p>';
   container.classList.add('v4-board');
-}
-
-function v4OpenBountyPanel() {
-  switchTab('tab-tasks');
-  const panel = document.querySelector('.mt-member-panel');
-  if (panel) setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'start' }), 50);
 }
 
 /* ---------- 委託詳情 Modal（2-3）：沿用既有內容，補標頭、獎勵、勾選進度 ---------- */
@@ -180,12 +178,6 @@ function v4DecorateTaskModal(routeKey, taskId) {
   const panel = modal.firstElementChild;
   panel.classList.add('v4-quest-modal');
   panel.querySelector('button[aria-label="關閉任務視窗"]')?.parentElement.classList.add('v4-modal-close');
-  if (!panel.querySelector('.v4-quest-kicker')) {
-    const kicker = document.createElement('div');
-    kicker.className = 'v4-quest-kicker';
-    kicker.innerHTML = '<small class="v4-en">QUEST</small><b class="v4-serif">委託詳情</b>';
-    panel.prepend(kicker);
-  }
   let meta = document.getElementById('v4-task-meta');
   if (!meta) {
     meta = document.createElement('div');
@@ -221,7 +213,6 @@ function v4DecorateTaskModal(routeKey, taskId) {
 v4BuildJournal();
 
 window.addEventListener('DOMContentLoaded', () => {
-  v4BuildBountyNotes();
   // 其他檔案在 DOMContentLoaded 會 prepend 路線摘要；把日誌標題放回最上面
   const tab = document.getElementById('tab-tasks');
   const head = document.getElementById('v4-journal-head');
@@ -243,7 +234,8 @@ window.addEventListener('DOMContentLoaded', () => {
     const originalManagerRender = managerRender;
     managerRender = function (...args) {
       const result = originalManagerRender.apply(this, args);
-      v4RenderJournal();
+      const tab = document.getElementById('tab-tasks');
+      if (tab) v4RenderJournalPanels(tab);
       return result;
     };
   }

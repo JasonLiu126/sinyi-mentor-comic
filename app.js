@@ -2191,7 +2191,7 @@ let isQuizCompleted = false;
     let currentSelectedBuildingId = 'b1';
     let currentBuildingSubtab = 'summary';
 
-    function selectMapBuilding(bId) {
+    function selectMapBuilding(bId, { announce = true } = {}) {
       currentSelectedBuildingId = bId;
       const b = buildingDatabase[bId];
       if (!b) return;
@@ -2201,7 +2201,7 @@ let isQuizCompleted = false;
       document.getElementById('b-detail-icon').innerText = b.icon;
 
       switchBuildingSubtab(currentBuildingSubtab);
-      showCustomToast(`已鎖定標的：【${b.name}】（${b.type}）`, b.icon);
+      if (announce) showCustomToast(`已鎖定標的：【${b.name}】（${b.type}）`, b.icon);
     }
 
     function switchBuildingSubtab(tabKey) {
@@ -4033,5 +4033,5 @@ let isQuizCompleted = false;
       switchSchoolDomain('tax');
       renderRPSetup();
       // 確保一開始就初始化地圖預設建築「大器四方」並立即渲染「社區摘要」
-      selectMapBuilding('b1');
+      selectMapBuilding('b1', { announce: false });
     });

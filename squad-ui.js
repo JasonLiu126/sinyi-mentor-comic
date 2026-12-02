@@ -378,21 +378,26 @@ function squadBuildDash() {
   dash.id = 'squad-dash';
   dash.className = 'sq-scope';
   dash.innerHTML = `
-    <header class="squad-city-heading">
-      <span>${squadEsc(SQUAD_WORLD.guild)}</span>
-      <h1 id="squad-city-title" tabindex="-1">${squadEsc(SQUAD_WORLD.city)}</h1>
+    <header class="squad-city-intro">
+      <div class="squad-city-heading">
+        <span>${squadEsc(SQUAD_WORLD.guild)}</span>
+        <h1 id="squad-city-title" tabindex="-1">${squadEsc(SQUAD_WORLD.city)}</h1>
+      </div>
+      <button type="button" class="squad-city-draw" data-city-action="summon">
+        <span class="squad-city-draw-art" aria-hidden="true">
+          <img src="${squadEsc(v4FigArt('tony_ninja'))}" alt="" decoding="async">
+          <img src="${squadEsc(v4FigArt('tony_detective'))}" alt="" decoding="async">
+        </span>
+        <strong>抽 IP <span aria-hidden="true">›</span></strong>
+      </button>
     </header>
     <div class="squad-city-stage">
       <div class="squad-city-shortcuts">
-        <button type="button" class="squad-city-shortcut" data-city-action="quests">
-          <span class="squad-city-symbol is-quest" aria-hidden="true"></span><b>任務</b>
-          <span class="squad-city-badge" id="squad-city-assigned" hidden></span>
-        </button>
         <button type="button" class="squad-city-shortcut" data-city-action="profile">
-          <span class="squad-city-symbol is-profile" aria-hidden="true"></span><b>角色</b>
+          <span class="squad-city-symbol is-profile" aria-hidden="true"></span><b>能力值</b>
         </button>
-        <button type="button" class="squad-city-shortcut" data-city-action="school">
-          <span class="squad-city-symbol is-trial" aria-hidden="true"></span><b>小學堂</b>
+        <button type="button" class="squad-city-shortcut" data-city-action="adventure">
+          <span class="squad-city-symbol is-map" aria-hidden="true"></span><b>地圖</b>
         </button>
       </div>
       <div class="squad-city-duo" aria-label="你的雙路線夥伴">
@@ -406,24 +411,23 @@ function squadBuildDash() {
         </button>
       </div>
       <div class="squad-city-shortcuts">
-        <button type="button" class="squad-city-shortcut" data-city-action="summon">
-          <span class="squad-city-symbol is-summon" aria-hidden="true"></span><b>召喚</b>
+        <button type="button" class="squad-city-shortcut" data-city-action="school">
+          <span class="squad-city-symbol is-trial" aria-hidden="true"></span><b>小學堂</b>
         </button>
         <button type="button" class="squad-city-shortcut" data-city-action="roleplay">
           <span class="squad-city-symbol is-roleplay" aria-hidden="true"></span><b>AI 對練</b>
         </button>
       </div>
     </div>
-    <div class="squad-city-footer">
-      <button type="button" class="squad-city-quest" data-city-action="quests">
-        <span class="squad-city-quest-icon squad-city-symbol is-quest" aria-hidden="true"></span>
-        <span class="squad-city-quest-text"><small>主線 <span id="squad-city-quest-count"></span></small><strong id="squad-city-quest-title"></strong></span>
-      </button>
-      <button type="button" class="squad-entry-button squad-city-go" data-city-action="adventure">
-        <span class="squad-city-symbol is-map" aria-hidden="true"></span>
-        <strong>冒險地圖</strong>
-      </button>
-    </div>
+    <button type="button" class="squad-entry-button squad-city-quest" data-city-action="quests">
+      <span class="squad-city-quest-icon squad-city-symbol is-quest" aria-hidden="true"></span>
+      <span class="squad-city-quest-text">
+        <span class="squad-city-quest-heading">任務 <span class="squad-city-badge" id="squad-city-assigned" hidden></span></span>
+        <span id="squad-city-quest-title"></span>
+      </span>
+      <small class="squad-city-quest-progress">主線 <span id="squad-city-quest-count"></span></small>
+      <span class="squad-city-quest-arrow" aria-hidden="true">›</span>
+    </button>
     <dialog class="squad-login squad-city-dialog" aria-labelledby="squad-city-dialog-title">
       <header class="squad-login-header">
         <h2 id="squad-city-dialog-title"></h2>
@@ -499,13 +503,12 @@ function squadRenderDash() {
 
   const quest = v4CurrentMainQuest();
   const questTitle = quest.current?.title || '主線全部完成';
-  const questButton = dash.querySelector('.squad-city-quest');
-  questButton.setAttribute('aria-label', `主線任務：${questTitle}`);
   dash.querySelector('#squad-city-quest-title').textContent = questTitle;
   dash.querySelector('#squad-city-quest-count').textContent = `${quest.done} / ${quest.total}`;
   const badge = dash.querySelector('#squad-city-assigned');
   const pending = v4ManagerPending();
   badge.textContent = pending > 9 ? '9+' : pending;
+  badge.setAttribute('aria-label', `${pending} 件店長指派任務`);
   badge.hidden = pending <= 0;
 }
 

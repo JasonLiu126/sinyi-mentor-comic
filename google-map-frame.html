@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google 地圖</title>
+<style>
+  html, body, #map { width: 100%; height: 100%; margin: 0; }
+  .community-pin {
+    display: grid; place-items: center; width: 22px; height: 22px; box-sizing: border-box;
+    border: 2px solid #132440; border-radius: 50% 50% 50% 4px; background: #fff7df;
+    box-shadow: 1px 2px 0 #132440;
+  }
+  .community-pin img { display: block; width: 15px; height: 15px; }
+  .community-pin.is-selected { background: #ffcb56; box-shadow: 0 0 0 2px #fff, 2px 3px #132440; }
+</style>
+<div id="map"></div>
+<script>
+  (() => {
+    if (window.parent === window || !['127.0.0.1', 'localhost'].includes(location.hostname)) return;
+    const notify = (type, id) => window.parent.postMessage({ type, id }, location.origin);
+
+    function connect(event) {
+      if (event.origin !== location.origin || event.source !== window.parent) return;
+      const { type, key, markers, selected } = event.data || {};
+      if (type !== 'sinyi-map-connect' || typeof key !== 'string' || !key || !Array.isArray(markers) || !markers.length) return;
+      window.removeEventListener('message', connect);
+
+      window.gm_authFailure = () => notify('sinyi-map-auth-error');
+      window.sinyiGoogleMapReady = async () => {
+        try {
+          const [{ Map: GoogleMap }, { AdvancedMarkerElement }, { LatLngBounds }] = await Promise.all([
+            google.maps.importLibrary('maps'), google.maps.importLibrary('marker'), google.maps.importLibrary('core')
+          ]);
+          const map = new GoogleMap(document.getElementById('map'), {
+            center: markers[0].position, zoom: 17, mapId: 'DEMO_MAP_ID',
+            mapTypeControl: false, streetViewControl: false, fullscreenControl: false,
+            gestureHandling: 'cooperative'
+          });
+          const bounds = new LatLngBounds();
+          const pins = markers.map(({ id, name, position }) => {
+            bounds.extend(position);
+            const pin = document.createElement('span');
+            pin.className = 'community-pin';
+            pin.setAttribute('aria-hidden', 'true');
+            const icon = document.createElement('img');
+            icon.src = './assets/v4/community-building.svg';
+            icon.alt = '';
+            pin.append(icon);
+            const marker = new AdvancedMarkerElement({ map, position, title: name, gmpClickable: true });
+            marker.append(pin);
+            marker.addEventListener('gmp-click', () => {
+              select(id);
+              notify('sinyi-map-marker-click', id);
+            });
+            return { id, position, pin, marker };
+          });
+          function select(id, pan = false) {
+            for (const entry of pins) {
+              const active = entry.id === id;
+              entry.pin.classList.toggle('is-selected', active);
+              entry.marker.zIndex = active ? 10 : 1;
+              if (active && pan) map.panTo(entry.position);
+            }
+          }
+          select(selected);
+          window.addEventListener('message', event => {
+            if (event.origin === location.origin && event.source === window.parent && event.data?.type === 'sinyi-map-select') {
+              select(event.data.id, event.data.pan === true);
+            }
+          });
+          google.maps.event.addListenerOnce(map, 'tilesloaded', () => notify('sinyi-map-ready'));
+          map.fitBounds(bounds, 35);
+        } catch { notify('sinyi-map-load-error'); }
+      };
+      const params = new URLSearchParams({
+        key, callback: 'sinyiGoogleMapReady', loading: 'async', v: 'quarterly', language: 'zh-TW', region: 'TW'
+      });
+      const script = document.createElement('script');
+      script.src = 'https://maps.googleapis.com/maps/api/js?' + params;
+      script.async = true;
+      script.onerror = () => notify('sinyi-map-load-error');
+      document.head.append(script);
+    }
+    window.addEventListener('message', connect);
+  })();
+</script>
+</html>

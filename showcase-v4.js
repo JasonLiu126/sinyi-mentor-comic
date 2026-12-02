@@ -53,6 +53,8 @@ function v4BuildAltar() {
     links.appendChild(btn);
   }
   banner.after(links);
+  const party = tab.querySelector('#v4-party');
+  if (party) links.after(party);
   const arena = pick('openAceBattle');
   if (arena) { arena.hidden = true; arena.setAttribute('aria-hidden', 'true'); arena.classList.add('v4-hidden-section'); }
 }

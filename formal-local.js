@@ -190,17 +190,14 @@ function renderCommunityPanel() {
 function setupCommunityMap() {
   const query = document.getElementById('btn-query-comm').parentElement;
   query.className = 'fl-search';
-  query.innerHTML = '<form><label>社區／案源查詢<input type="search" placeholder="輸入社區或案源名稱"></label><button type="submit">查詢</button></form><p role="status"></p>';
+  query.innerHTML = '<form><label>社區或門牌查詢<input type="search" placeholder="輸入社區名稱或門牌"></label><button type="submit">查詢</button></form><p role="status"></p>';
   const queryForm = query.querySelector('form');
   queryForm.addEventListener('submit', event => {
     event.preventDefault();
     const keyword = queryForm.querySelector('input').value.trim();
-    const hit = keyword && Object.values(buildingDatabase).find(b => [b.name, b.address, ...b.listings.map(item => item.title)].some(text => text.includes(keyword)));
-    query.querySelector('p').textContent = hit ? '已找到 ' + hit.name : '請輸入社區名稱、路段或案源關鍵字。';
-    if (hit) {
-      selectMapBuilding(hit.id);
-      switchBuildingSubtab(hit.listings.some(item => item.title.includes(keyword)) && !hit.name.includes(keyword) ? 'listings' : 'summary');
-    }
+    const hit = v4MarketMap.find(keyword);
+    query.querySelector('p').textContent = hit ? '已找到 ' + hit.name : '請輸入此地圖上的社區名稱或門牌。';
+    if (hit) v4SelectMarketCommunity(hit.leju, { reveal: true, pan: true });
   });
   const target = document.querySelector('[onclick="markCommunityTarget()"]');
   target.removeAttribute('onclick');

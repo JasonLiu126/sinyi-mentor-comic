@@ -319,6 +319,8 @@ function v4DecorateVerifyModal(routeKey, id) {
       <p class="v4-verify-state">照常 KEY 日報表，店長審核後會進行程資料表；同步後累計達標自動完成，不用按完成</p>`
       : `<b>📊 日報表判定</b><p>這個任務還在待派清單，派入任務庫後才開始計算。</p>${growth}`;
     if (submit) { submit.textContent = state.accepted[slot.id] ? '核對行程資料表' : '待派入'; submit.disabled = !v4InPool(slot.id, state); }
+  } else if (cfg.native && slot.type !== 'navigate_map') {
+    box.innerHTML = growth;
   } else {
     const review = state.reviews[slot.id];
     box.innerHTML = `<b>👑 店長審核</b><p>${cfg.native ? '到冒險地圖勘查 D1 大樓，送出後由店長在後台（Web）審核。' : '用文字回報成果，送出後由店長在後台（Web）審核，核可後自動發放獎勵。請勿填寫客戶個資。'}</p>${growth}

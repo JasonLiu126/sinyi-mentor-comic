@@ -373,9 +373,7 @@ function v4RenderLobby() {
 
 /* ---------- 主城按鈕動作 ---------- */
 function v4GoAdventure() {
-  const target = v4TargetBuilding();
   switchTab('tab-map');
-  if (target && typeof selectMapBuilding === 'function') selectMapBuilding(target.id);
 }
 function v4OpenGuild() {
   if (typeof managerOpen === 'function') managerOpen();
