@@ -379,10 +379,15 @@ function squadBuildDash() {
   dash.className = 'sq-scope';
   dash.innerHTML = `
     <header class="squad-city-intro">
-      <div class="squad-city-heading">
-        <span>${squadEsc(SQUAD_WORLD.guild)}</span>
-        <h1 id="squad-city-title" tabindex="-1">${squadEsc(SQUAD_WORLD.city)}</h1>
-      </div>
+      <!-- 12/8 PO：主城不顯示「尋路者公會／萬境城」招牌；標題只給螢幕報讀與焦點用 -->
+      <h1 id="squad-city-title" class="squad-city-sr" tabindex="-1">主城</h1>
+      <!-- 12/8 PO：通知太小不顯眼 → 主城上方放「公會告示板」，一直顯示（取代右上鈴鐺），點了開通知中心 -->
+      <button type="button" class="squad-notice-board" id="squad-notice-board">
+        <span class="squad-notice-pin" aria-hidden="true"></span>
+        <span class="squad-notice-kicker">公會告示板 <b id="squad-notice-count"></b></span>
+        <span class="squad-notice-line"><span id="squad-notice-icon" aria-hidden="true"></span><strong id="squad-notice-title"></strong></span>
+        <span class="squad-notice-more" id="squad-notice-more"></span>
+      </button>
       <button type="button" class="squad-city-draw" data-city-action="summon">
         <span class="squad-city-draw-art" aria-hidden="true">
           <img src="${squadEsc(v4FigArt('tony_ninja'))}" alt="" decoding="async">
@@ -436,6 +441,8 @@ function squadBuildDash() {
       <div class="squad-city-dialog-body"></div>
     </dialog>`;
   lobby.appendChild(dash);
+  dash.querySelector('#squad-notice-board').addEventListener('click', () => { if (typeof v4OpenNotify === 'function') v4OpenNotify(); });
+  squadRenderNoticeBoard();
 
   const dialog = dash.querySelector('dialog');
   const showDetails = (title, content) => {
@@ -448,8 +455,13 @@ function squadBuildDash() {
     switchTab('tab-academy');
   };
   const actions = {
-    quests: () => switchTab('tab-tasks'),
+    quests: () => {
+      // 12/8：有店長指派待辦時，進冒險日誌直接開「店長指派」分頁，否則開「系統任務」
+      const pane = dash.querySelector('.squad-city-quest').classList.contains('is-assigned') ? 'assigned' : 'system';
+      if (typeof v4JournalOpen === 'function') v4JournalOpen(pane); else switchTab('tab-tasks');
+    },
     profile: () => switchTab('tab-handbook'),
+    // 12/7 PO 決議：抽 IP 第一階段不做，入口保留但顯示即將開放
     summon: () => switchTab('tab-showcase'),
     school: () => openAcademy('school'),
     roleplay: () => openAcademy('roleplay'),
@@ -479,6 +491,47 @@ function squadBuildDash() {
   });
 }
 
+// 公會告示板：顯示最重要的一則未讀通知。任務列已經會顯示店長指派，所以審核結果、退回、獎勵優先
+const SQUAD_NOTICE_ORDER = ['returned', 'closed', 'approved', 'report', 'assigned', 'remind'];
+function squadRenderNoticeBoard() {
+  const board = document.getElementById('squad-notice-board');
+  if (!board) return;
+  const items = squadSafe(() => v4NotifyLoad()?.items || [], []) || [];
+  const unread = items.filter(i => !i.read);
+  const icon = type => (typeof V4_NOTIFY_ICON !== 'undefined' && V4_NOTIFY_ICON[type]) || '🔔';
+  board.classList.toggle('is-quiet', !unread.length);
+  if (!unread.length) { // 沒有未讀：告示板留著，顯示最近一則已讀通知（灰階），沒有通知時顯示沒有新消息
+    const last = items[items.length - 1];
+    board.dataset.type = '';
+    board.querySelector('#squad-notice-icon').textContent = last ? icon(last.type) : '📌';
+    board.querySelector('#squad-notice-title').textContent = last ? last.title : '目前沒有新消息';
+    board.querySelector('#squad-notice-count').textContent = '';
+    board.querySelector('#squad-notice-more').textContent = items.length ? '沒有新消息・點我看全部通知 ›' : '有新消息會貼在這裡';
+    board.setAttribute('aria-label', '公會告示板，沒有新消息');
+    return;
+  }
+  const rank = i => { const r = SQUAD_NOTICE_ORDER.indexOf(i.type); return r < 0 ? 99 : r; };
+  const top = unread.slice().sort((a, b) => rank(a) - rank(b) || (a.at < b.at ? 1 : -1))[0];
+  board.dataset.type = top.type;
+  board.querySelector('#squad-notice-icon').textContent = icon(top.type);
+  board.querySelector('#squad-notice-title').textContent = top.title;
+  board.querySelector('#squad-notice-count').textContent = unread.length > 1 ? `${unread.length} 則新消息` : '新消息';
+  board.querySelector('#squad-notice-more').textContent = unread.length > 1 ? `還有 ${unread.length - 1} 則・點我看全部 ›` : '點我查看 ›';
+  board.setAttribute('aria-label', `公會告示板，${unread.length} 則未讀：${top.title}`);
+}
+
+// 目前業務還沒做的店長指派（進行中），期限近的在前、沒期限的排最後
+function squadAssignedTodo() {
+  return squadSafe(() => {
+    const state = typeof managerTaskState !== 'undefined' ? managerTaskState
+      : JSON.parse(localStorage.getItem('sinyi-formal-manager-tasks-v1') || 'null');
+    if (!state || !Array.isArray(state.tasks)) return [];
+    return state.tasks
+      .filter(t => t.member === (state.active || 'self') && (t.status === 'todo' || (t.status === 'done' && !t.rewarded)))
+      .sort((a, b) => ((b.status === 'done') - (a.status === 'done')) || ((a.due || '9999') < (b.due || '9999') ? -1 : (a.due || '9999') > (b.due || '9999') ? 1 : 0));
+  }) || [];
+}
+
 function squadRenderDash() {
   const dash = document.getElementById('squad-dash');
   if (!dash) return;
@@ -502,13 +555,31 @@ function squadRenderDash() {
   }
 
   const quest = v4CurrentMainQuest();
-  const questTitle = quest.current?.title || '主線全部完成';
-  dash.querySelector('#squad-city-quest-title').textContent = questTitle;
-  dash.querySelector('#squad-city-quest-count').textContent = `${quest.done} / ${quest.total}`;
+  const questBtn = dash.querySelector('.squad-city-quest');
+  const progress = dash.querySelector('.squad-city-quest-progress');
+  // 12/7 PO 決議（試做）：有店長指派且還沒做的任務時，主城任務列優先顯示它
+  const assigned = squadAssignedTodo();
+  if (assigned.length) {
+    const next = assigned[0];
+    questBtn.classList.add('is-assigned');
+    dash.querySelector('#squad-city-quest-title').textContent = `店長指派｜${next.status === 'done' ? '可領取獎勵：' : ''}${next.title}`;
+    progress.textContent = next.status === 'done' ? '可領獎' : next.due ? `期限 ${next.due.slice(5).replace('-', '/')}` : '店長指派';
+  } else {
+    questBtn.classList.remove('is-assigned');
+    // 12/8：任務頁改成進行中任務清單，主城也改顯示「進行中 N」＋排第一的任務
+    const items = typeof v4QuestItems === 'function' ? squadSafe(() => v4QuestItems()) || [] : [];
+    if (items.length) {
+      dash.querySelector('#squad-city-quest-title').textContent = (items[0].status === 'approved' ? '可領取獎勵：' : '') + items[0].slot.title;
+      progress.innerHTML = `進行中 <span id="squad-city-quest-count">${items.length}</span>`;
+    } else {
+      dash.querySelector('#squad-city-quest-title').textContent = quest.current?.title || '目前沒有進行中的任務';
+      progress.innerHTML = `主線 <span id="squad-city-quest-count">${quest.done} / ${quest.total}</span>`;
+    }
+  }
   const badge = dash.querySelector('#squad-city-assigned');
-  const pending = v4ManagerPending();
+  const pending = assigned.length;
   badge.textContent = pending > 9 ? '9+' : pending;
-  badge.setAttribute('aria-label', `${pending} 件店長指派任務`);
+  badge.setAttribute('aria-label', `${pending} 件店長指派任務待完成`);
   badge.hidden = pending <= 0;
 }
 

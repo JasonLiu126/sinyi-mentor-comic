@@ -15,10 +15,34 @@ function v4JsonSave(key, value) { try { localStorage.setItem(key, JSON.stringify
 
 /* ---------- 通知 ---------- */
 function v4NotifyLoad() { return v4JsonLoad(V4_NOTIFY_KEY, null); }
+// 12/8 PO 定案的清除規則：未讀不自動刪；已讀保留 30 天；每日待辦提醒只留最新一則；總數上限 50 則（超過從最舊的已讀刪）
+const V4_NOTIFY_KEEP_DAYS = 30;
+const V4_NOTIFY_MAX = 50;
+function v4NotifyPrune(state) {
+  const cutoff = Date.now() - V4_NOTIFY_KEEP_DAYS * 86400000;
+  const lastRemind = state.items.map(i => i.type).lastIndexOf('remind');
+  let items = state.items.filter((i, idx) => !(i.type === 'remind' && idx !== lastRemind) && (!i.read || new Date(i.at).getTime() >= cutoff));
+  while (items.length > V4_NOTIFY_MAX) {
+    const oldestRead = items.findIndex(i => i.read);
+    if (oldestRead < 0) break; // 全部都是未讀：不刪
+    items.splice(oldestRead, 1);
+  }
+  const changed = items.length !== state.items.length;
+  state.items = items;
+  return changed;
+}
+// 新人領取獎勵後：該任務「可領取」的通知標為已讀
+function v4NotifyMarkRead(title) {
+  const st = v4NotifyLoad();
+  if (!st || !title) return;
+  let hit = false;
+  st.items.forEach(i => { if (!i.read && /^(店長已核可|日報表已達標|店長指派任務可領獎)：/.test(i.title) && i.title.endsWith('：' + title)) { i.read = true; hit = true; } });
+  if (hit) { v4JsonSave(V4_NOTIFY_KEY, st); v4RenderNotifyBadge(); }
+}
 function v4Notify(type, title, body = '') {
   const state = v4NotifyLoad() || { items: [], seen: {} };
   state.items.push({ id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), at: new Date().toISOString(), type, title, body, read: false });
-  state.items = state.items.slice(-100);
+  v4NotifyPrune(state);
   v4JsonSave(V4_NOTIFY_KEY, state);
   v4RenderNotifyBadge();
 }
@@ -33,6 +57,7 @@ function v4NotifySnapshot() {
 function v4NotifyScan() {
   const now = v4NotifySnapshot();
   const state = v4NotifyLoad();
+  if (state && v4NotifyPrune(state)) v4JsonSave(V4_NOTIFY_KEY, state); // 每次開 APP 時清一次過期通知
   if (!state) { v4JsonSave(V4_NOTIFY_KEY, { items: [], seen: { ...now, tasks: {} } }); return v4NotifyScan(); } // 第一次：送審狀態只記現況，未完成的派發任務照樣通知
   const seen = state.seen || {};
   const verify = v4VerifyLoad();
@@ -41,6 +66,7 @@ function v4NotifyScan() {
   for (const [id, sig] of Object.entries(now.reviews)) {
     if (seen.reviews?.[id] === sig) continue;
     const r = verify.reviews[id];
+    if (r.status === 'approved') { const s = v4Safe(() => v4SlotById(r.routeKey, id), null); notices.push([r.via === 'report' ? 'report' : 'approved', r.via === 'report' ? `日報表已達標：${r.title}` : `店長已核可：${r.title}`, `回冒險日誌領取獎勵${s ? `：+${s.rewardCoins || 150} 金幣・+${s.rewardExp || 20} EXP` : ''}`]); }
     if (r.status === 'returned') notices.push(['returned', `任務被退回：${r.title}`, `原因：${r.feedback || '—'}（第 ${r.returnCount} 次，修改後可再送審）`]);
     if (r.status === 'closed') notices.push(['closed', `任務已結束：${r.title}`, `已退回 ${V4_MAX_RETURNS} 次。原因：${r.feedback || '—'}`]);
   }
@@ -48,9 +74,11 @@ function v4NotifyScan() {
     if (task.member !== assign.active) continue;
     const sig = now.tasks[task.id];
     const before = seen.tasks?.[task.id];
-    if (!before && task.status === 'todo') notices.push(['assigned', `店長派發新任務：${task.title}`, `${task.verify === 'report' ? '📊 日報表判定' : '👑 店長審核'}${task.due ? `・期限 ${task.due}` : ''}`]);
+    if (before && before !== sig && task.status === 'done' && !task.rewarded) notices.push(['approved', `店長指派任務可領獎：${task.title}`, `${task.verify === 'report' ? '行程資料表比對通過' : '店長已確認完成'}，回冒險日誌「店長指派」領取獎勵`]);
+    else if (!before && task.status === 'todo') notices.push(['assigned', `店長派發新任務：${task.title}`, `${task.verify === 'report' ? '📊 日報表判定' : '👑 店長審核'}${task.due ? `・期限 ${task.due}` : ''}`]);
     else if (before && before !== sig && task.status === 'todo' && (task.returnCount || 0) > Number(before.split(':')[1] || 0)) notices.push(['returned', `派發任務被退回：${task.title}`, `回饋：${task.feedback || '—'}`]);
     else if (before && before !== sig && task.status === 'cancelled') notices.push(['closed', `派發任務已取消：${task.title}`, '店長取消了這個任務']);
+    else if (before && before !== sig && task.status === 'expired') notices.push(['closed', `派發任務已失效：${task.title}`, `已過期限 ${task.due || ''}，沒有獎勵`]);
     else if (before && before !== sig && task.status === 'closed') notices.push(['closed', `派發任務已結束：${task.title}`, task.feedback || '']);
   }
   // 每日提醒（正式版由每日排程推播）：每天第一次打開 APP 時，列出還有哪些任務待完成；不另外發到期通知
@@ -68,17 +96,8 @@ function v4NotifyScan() {
 }
 
 function v4BuildNotify() {
-  const hud = document.querySelector('#v4-hud .v4-hud-actions');
-  if (!hud || document.getElementById('v4-notify-btn')) return;
-  const btn = document.createElement('button');
-  btn.type = 'button';
-  btn.id = 'v4-notify-btn';
-  btn.className = 'v4-notify-btn';
-  btn.setAttribute('aria-label', '通知');
-  btn.innerHTML = `${V4_ICON.bell}<i id="v4-notify-badge" hidden></i>`;
-  btn.addEventListener('click', v4OpenNotify);
-  const admin = hud.querySelector('.ta-entry');
-  admin ? hud.insertBefore(btn, admin) : hud.appendChild(btn);
+  // 12/8 PO：第一階段版拿掉右上鈴鐺，通知入口改成主城「公會告示板」（一直顯示）；這裡只建立通知中心彈窗
+  if (document.getElementById('v4-notify-modal')) return;
   const modal = document.createElement('div');
   modal.id = 'v4-notify-modal';
   modal.className = 'v4-report-modal hidden';
@@ -91,20 +110,26 @@ function v4BuildNotify() {
   v4RenderNotifyBadge();
 }
 function v4RenderNotifyBadge() {
-  const badge = document.getElementById('v4-notify-badge');
-  if (!badge) return;
-  const n = (v4NotifyLoad()?.items || []).filter(i => !i.read).length;
-  badge.textContent = n > 9 ? '9+' : String(n);
-  badge.hidden = !n;
+  if (typeof squadRenderNoticeBoard === 'function') squadRenderNoticeBoard(); // 未讀數顯示在主城告示板
 }
 function v4OpenNotify() {
   const modal = document.getElementById('v4-notify-modal');
   const panel = modal.firstElementChild;
   const state = v4NotifyLoad() || { items: [], seen: {} };
   const items = state.items.slice().reverse();
+  const oldRead = state.items.filter(i => i.read).length; // 這次打開之前就已讀的，才算「已讀」可清除
   panel.innerHTML = `<div class="v4-quest-kicker"><small class="v4-en">NOTICE</small><b class="v4-serif">通知</b></div>
     ${items.length ? `<ul class="v4-notify-list">${items.map(i => `<li class="${i.read ? '' : 'is-new'}"><span aria-hidden="true">${V4_NOTIFY_ICON[i.type] || '🔔'}</span><div><b>${v4Esc(i.title)}</b>${i.body ? `<p>${v4Esc(i.body)}</p>` : ''}<small>${new Date(i.at).toLocaleString('zh-TW', { hour12: false, month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' })}</small></div></li>`).join('')}</ul>` : '<p class="v4-report-hint">目前沒有通知。</p>'}
-    <div class="v4-report-actions"><button type="button" class="v4-btn-gold" onclick="v4CloseNotify()">知道了</button></div>`;
+    <p class="v4-report-hint v4-notify-rule">已讀通知保留 ${V4_NOTIFY_KEEP_DAYS} 天後自動清除</p>
+    <div class="v4-report-actions">${oldRead ? `<button type="button" class="v4-btn-ghost" id="v4-notify-clear">清除已讀（${oldRead}）</button>` : ''}<button type="button" class="v4-btn-gold" onclick="v4CloseNotify()">知道了</button></div>`;
+  const readIds = new Set(state.items.filter(i => i.read).map(i => i.id));
+  panel.querySelector('#v4-notify-clear')?.addEventListener('click', () => {
+    const now = v4NotifyLoad() || { items: [], seen: {} };
+    now.items = now.items.filter(i => !readIds.has(i.id));
+    v4JsonSave(V4_NOTIFY_KEY, now);
+    v4RenderNotifyBadge();
+    v4OpenNotify(); // 重新畫清單
+  });
   modal.classList.remove('hidden');
   state.items.forEach(i => { i.read = true; });
   v4JsonSave(V4_NOTIFY_KEY, state);
@@ -123,7 +148,7 @@ function v4BuildRookieSwitch() {
   btn.setAttribute('aria-label', '切換新人（示範）');
   btn.innerHTML = V4_ICON.hero;
   btn.addEventListener('click', v4OpenRookieSwitch);
-  document.getElementById('v4-notify-btn')?.before(btn);
+  document.querySelector('#v4-hud .v4-hud-actions')?.appendChild(btn); // 第一階段版沒有呼叫這個函式
 }
 function v4OpenRookieSwitch() {
   const modal = document.getElementById('v4-notify-modal');
@@ -190,14 +215,13 @@ function v4RecordPractice(reason) {
 /* ---------- 啟動與包裝 ---------- */
 window.addEventListener('DOMContentLoaded', () => {
   v4BuildNotify();
-  v4BuildRookieSwitch();
+  v4BuildRookieSwitch(); // 完整版：保留「切換新人」示範按鈕
   const originalComplete = v4CompleteTask;
   v4CompleteTask = function (routeKey, id, content, via) {
     const done = originalComplete.call(this, routeKey, id, content, via);
     if (done) {
       const slot = v4SlotById(routeKey, id);
-      if (via === 'report') v4Notify('report', `行程資料表同步後自動完成：${slot?.title || id}`, `+${slot?.rewardExp || ''} EXP`);
-      else v4Notify('approved', `店長核可：${slot?.title || id}`, `+${slot?.rewardExp || ''} EXP，獎勵已發放`);
+      v4NotifyMarkRead(slot?.title || ''); // 12/8：完成都是新人自己點領取，不另發通知，把「可領取」那則標為已讀
     }
     return done;
   };

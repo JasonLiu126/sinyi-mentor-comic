@@ -58,9 +58,20 @@ const v4MarketMap = (() => {
 
   function normalize(text) { return text.normalize('NFKC').toLocaleLowerCase('zh-TW').replace(/[\s\/]/g, ''); }
 
+  // 12/8：查詢改成「物編、案名或社區名」。物編＝信義物件碼（如 5362PZ，大小寫不拘），完全相符優先；
+  // 案名目前快照沒有這個欄位（每列第 7 欄預留），有資料時一併比對；門牌仍可查但不再寫在提示上
   function find(keyword) {
     const term = normalize(keyword);
-    return term ? communities.find(c => [c.name, `台北市信義區${c.address}`].some(value => normalize(value).includes(term))) : undefined;
+    if (!term) return undefined;
+    for (const c of communities) {
+      const row = c.listings.find(r => (r[5] && normalize(r[5]) === term) || (r[4] && normalize(r[4]) === term));
+      if (row) { c.matchedListing = row; return c; }
+    }
+    const byCase = communities.find(c => c.listings.some(r => r[6] && normalize(r[6]).includes(term)));
+    if (byCase) { byCase.matchedListing = byCase.listings.find(r => r[6] && normalize(r[6]).includes(term)); return byCase; }
+    const hit = communities.find(c => [c.name, `台北市信義區${c.address}`].some(value => normalize(value).includes(term)));
+    if (hit) hit.matchedListing = null;
+    return hit;
   }
 
   function renderCard(card, id) {

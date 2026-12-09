@@ -1,7 +1,10 @@
-# 漫畫版（canvas-comic）
+# 漫畫版・完整版（canvas-comic-full）
 
-- 2026-11-27 依使用者要求，從 GitHub 版 repo 的本機分支 `redesign/character-ui-v1`（commit 5a60423）複製出的獨立版本。網址 http://127.0.0.1:4323/ ，啟動：`npm run canvas:comic`（或 `node canvas-comic/server.mjs`）。
-- 使用者指定：**整個產品改成美式漫畫遊戲風，不保留以前的 V4 木質／金色風格**。新的畫面需求請在本目錄修改；不要同步到 canvas/、canvas-experimental/、canvas-anime/。
-- 只改外觀；測評計分、任務、EXP、遊戲幣、收藏／盲盒／升星／融合、銷售雙軌、localStorage 資料都與原版相同。
-- 風格說明、改動檔案與驗證紀錄：`COMIC_VERSION.md`；角色化改版計畫：`REDESIGN_PLAN.md`；缺少素材：`ASSET_MANIFEST.md`。
-- 角色外型唯一基準：`assets/squad/reference/squad-lineup-v1.png`，不可重新設計。
+- 2026-12-08 依使用者要求，從 `canvas-comic/`（第一階段版）複製出來的完整版，網址 http://127.0.0.1:4325/ ，啟動：`node canvas-comic-full/server.mjs`。
+- 與第一階段版的差別：
+  - 主城有「抽 IP」（右上，開收藏展櫃）與「小學堂」（右側）入口；學院頁顯示「知識小學堂／AI 實戰對練」切換列。
+  - 保留 PO 測試用功能：HUD 右上「測試後台」入口一直顯示（不用 ?testAdmin=1）、「切換新人」示範按鈕。
+- 兩版都拿掉主城「尋路者公會／萬境城」招牌（標題只留給螢幕報讀）。
+- 其他規則同 `canvas-comic/AGENTS.md`（漫畫風、後台企業風、角色外型基準、不要推 GitHub）。兩版程式獨立，不要自動同步。
+- 沒有複製 `backups/` 與 `docs/`（UI Flow 以第一階段版為準，在 canvas-comic/docs/ui-flow/）。
+- 2026-12-09 使用者要求：第一階段版 12/8～12/9 的調整已同步到完整版（見 COMIC_VERSION.md 最後一節）。之後第一階段版再改，要不要帶到完整版仍先問使用者。

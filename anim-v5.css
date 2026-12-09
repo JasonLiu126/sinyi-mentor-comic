@@ -42,13 +42,25 @@
 .v5-chest-btn { background: none; border: 0; padding: 0; animation: v5-fall .7s cubic-bezier(.3,1.5,.5,1) both, v5-wiggle 1.2s ease-in-out .8s infinite; }
 @keyframes v5-fall { from { transform: translateY(-120%); } 60% { transform: translateY(6%); } 80% { transform: translateY(-4%); } }
 @keyframes v5-wiggle { 0%, 70%, 100% { rotate: 0deg; } 80% { rotate: -6deg; } 90% { rotate: 6deg; } }
-.v5-chest { position: relative; display: block; width: 150px; height: 120px; }
-.v5-chest-body { position: absolute; left: 0; right: 0; bottom: 0; height: 70px; border-radius: 6px 6px 10px 10px; background: linear-gradient(180deg, #2B3B60, #22396A); border: 4px solid #142343; }
-.v5-chest-lid { position: absolute; left: -4px; right: -4px; top: 6px; height: 50px; border-radius: 40px 40px 6px 6px; background: linear-gradient(180deg, #56627F, #22396A); border: 4px solid #142343; transform-origin: 50% 100%; z-index: 1; }
-.v5-chest.is-silver .v5-chest-body, .v5-chest.is-silver .v5-chest-lid { background: linear-gradient(180deg, #D8DCE2, #8A93A0); border-color: #4A525C; }
-.v5-chest.is-gold .v5-chest-body, .v5-chest.is-gold .v5-chest-lid { background: linear-gradient(180deg, var(--v4-gold-light), #E0A800); border-color: #0A1224; box-shadow: 0 0 24px rgba(255,209,59,.7); }
+/* 12/8 漫畫風寶箱（SVG）：材質用變數切換 木／銀／金 */
+.v5-chest { --c-wood: #C07A3E; --c-wood-dark: #7A4520; --c-trim: #FFD13B; --c-shine: #FFE7B8;
+  position: relative; display: block; width: 168px; height: 132px; filter: drop-shadow(5px 6px 0 rgba(10,18,36,.55)); }
+.v5-chest.is-silver { --c-wood: #CBD4E1; --c-wood-dark: #8D9BB2; --c-trim: #6F86B5; --c-shine: #FFFFFF; }
+.v5-chest.is-gold { --c-wood: #FFC93C; --c-wood-dark: #C98B00; --c-trim: #2F6FE0; --c-shine: #FFF4C4;
+  filter: drop-shadow(5px 6px 0 rgba(10,18,36,.55)) drop-shadow(0 0 18px rgba(255,209,59,.85)); }
+.v5-chest-body { position: absolute; left: 0; bottom: 0; width: 168px; height: 84px; }
+.v5-chest-lid { position: absolute; left: 0; top: 0; width: 168px; height: 66px; transform-origin: 8% 92%; z-index: 1; }
+.v5-chest-glow { position: absolute; left: 22px; right: 22px; top: 44px; height: 30px; border-radius: 50%; background: radial-gradient(closest-side, #fff8d6, #ffd34d 55%, transparent); opacity: 0; z-index: 2; }
+.v5-chest-spark { position: absolute; z-index: 3; font-style: normal; font-size: 22px; color: #fff3b0; text-shadow: 0 0 6px #ffd34d, 1px 1px 0 #142343; opacity: 0; }
+.v5-chest-spark.is-a { left: 30px; top: 30px; } .v5-chest-spark.is-b { left: 76px; top: 10px; font-size: 28px; } .v5-chest-spark.is-c { right: 26px; top: 34px; }
 .v5-chest.is-open .v5-chest-lid { animation: v5-lid .5s cubic-bezier(.2,1.6,.4,1) both; }
-@keyframes v5-lid { to { transform: translateY(-34px) rotate(-24deg); } }
+.v5-chest.is-open .v5-chest-glow { animation: v5-glow .5s ease .15s both; }
+.v5-chest.is-open .v5-chest-spark { animation: v5-spark 1.4s ease-out .3s infinite; }
+.v5-chest.is-open .v5-chest-spark.is-b { animation-delay: .5s; } .v5-chest.is-open .v5-chest-spark.is-c { animation-delay: .7s; }
+@keyframes v5-glow { to { opacity: 1; } }
+@keyframes v5-spark { 0% { opacity: 0; transform: translateY(10px) scale(.4); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-46px) scale(1.1) rotate(40deg); } }
+@keyframes v5-lid { to { transform: translate(-2px, -6px) rotate(-26deg); } }
+@media (prefers-reduced-motion: reduce) { .v5-chest.is-open .v5-chest-spark { animation: none; opacity: 1; } }
 .v5-chest-open { position: relative; z-index: 1; }
 .v5-beam { position: absolute; left: 50%; bottom: 60px; width: 90px; height: 260px; transform: translateX(-50%); background: linear-gradient(0deg, rgba(255,217,120,.9), transparent); filter: blur(4px); animation: v5-beam .6s ease both; }
 @keyframes v5-beam { from { opacity: 0; transform: translateX(-50%) scaleY(.2); transform-origin: bottom; } }
@@ -158,3 +170,6 @@
 @media (prefers-reduced-motion: reduce) {
   .v5-stage *, .v5-stage { animation: none !important; transition: none !important; }
 }
+/* 12/8 獎勵膠囊：跟任務詳情一致（金幣金色、EXP 淺藍、墨線硬陰影） */
+.v5-rewards span { color: #142343 !important; background: #FFD13B !important; border: 3px solid #142343 !important; border-radius: 999px !important; box-shadow: 3px 3px 0 #142343; }
+.v5-rewards span.is-exp { background: #bfe3ff !important; }

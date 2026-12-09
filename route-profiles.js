@@ -55,7 +55,7 @@ function formalUpdateRouteData(){
     }
     route.poolTitle=definition.name+'｜接下來的挑戰';
     const next=route.slots.find(s=>!s.isCompleted&&!s.isHidden);
-    if(next){Object.assign(route.hero,{id:kind+'_hero_'+next.id,title:next.title,desc:'目標：'+next.desc,cond:next.type==='navigate_map'?'前往地圖並完成標記':next.type==='checklist'?'完成本次實務檢核項目':'儲存本次行動紀錄',badge:next.tag+'｜進行中',reward:`🪙 ${next.rewardCoins||150} 盲盒幣 ｜ 經驗 EXP +${next.rewardExp||20}`,actionText:next.type==='navigate_map'?'🗺️ 前往信義地圖進行標記':'📋 開始本次任務'});}
+    if(next){Object.assign(route.hero,{id:kind+'_hero_'+next.id,title:next.title,desc:'目標：'+next.desc,cond:next.type==='navigate_map'?'前往地圖並完成標記':next.type==='checklist'?'完成本次實務檢核項目':'儲存本次行動紀錄',badge:next.tag+'｜進行中',reward:`🪙 ${next.rewardCoins||150} 金幣 ｜ 經驗 EXP +${next.rewardExp||20}`,actionText:next.type==='navigate_map'?'🗺️ 前往信義地圖進行標記':'📋 開始本次任務'});}
     else{route.hero.title=definition.name+'｜目前任務已完成';route.hero.desc='已完成的紀錄與獎勵保留，可繼續練習每日任務。';}
   }
 }

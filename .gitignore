@@ -1,3 +1,10 @@
 # 公司內部的日報行程分類，只放本機
 trip-catalog.local.js
 google-maps-config.json
+
+# 金鑰只放本機（OpenAI 等），範本 .env.example 可以上傳
+.env
+.env.*
+!.env.example
+# 本機改版前備份，不上傳
+backups/

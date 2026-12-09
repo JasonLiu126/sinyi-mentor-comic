@@ -41,12 +41,12 @@ function v4Today() {
 function v4VerifyLoad() {
   try {
     const data = JSON.parse(localStorage.getItem(V4_VERIFY_KEY) || 'null');
-    if (data && data.version === 1) return { reports: data.reports || {}, reviews: data.reviews || {}, accepted: data.accepted || {}, acceptedCfg: data.acceptedCfg || {}, lastSync: data.lastSync || null };
+    if (data && data.version === 1) return { reports: data.reports || {}, reviews: data.reviews || {}, accepted: data.accepted || {}, acceptedCfg: data.acceptedCfg || {}, daily: data.daily || {}, lastSync: data.lastSync || null };
   } catch { /* 讀不到就用空資料 */ }
-  return { reports: {}, reviews: {}, accepted: {}, acceptedCfg: {}, lastSync: null };
+  return { reports: {}, reviews: {}, accepted: {}, acceptedCfg: {}, daily: {}, lastSync: null };
 }
 function v4VerifySave(state) {
-  try { localStorage.setItem(V4_VERIFY_KEY, JSON.stringify({ version: 1, reports: state.reports, reviews: state.reviews, accepted: state.accepted, acceptedCfg: state.acceptedCfg || {}, lastSync: state.lastSync || null })); } catch { /* 無法存檔時只在本次生效 */ }
+  try { localStorage.setItem(V4_VERIFY_KEY, JSON.stringify({ version: 1, reports: state.reports, reviews: state.reviews, accepted: state.accepted, acceptedCfg: state.acceptedCfg || {}, daily: state.daily || {}, lastSync: state.lastSync || null })); } catch { /* 無法存檔時只在本次生效 */ }
 }
 // 任務紀錄：只新增不覆寫
 function v4Log(entry) {
@@ -74,20 +74,37 @@ function v4AllSlots() {
   return v4Safe(() => Object.entries(routeTasksData).flatMap(([rk, r]) => r.slots.map(s => [rk, s])), []);
 }
 // 依難度設定任務經驗（任務條、委託視窗顯示的數字也跟著變）
+// 新人目前的職業（開發、銷售各一種），用來挑任務的職業專屬標題與內容
+const v4Career = route => route === 'dev' ? v4Safe(() => formalActiveDevCode || currentSelectedDevCode, '') : route === 'sal' ? v4Safe(() => formalActiveSalCode || currentSelectedSalCode, '') : '';
 function v4ApplyTaskConfig() {
   v4ApplyContent();
+  // PM 後台新增的任務：APP 裡還沒有任務卡，補一張文字提交的任務卡
+  v4Safe(() => {
+    const have = new Set(v4AllSlots().map(([, s]) => s.id));
+    for (const [id, cfg] of Object.entries(V4_TASK_VERIFY)) {
+      if (have.has(id) || !routeTasksData[cfg.route]) continue;
+      const [cat, sub] = cfg.abilities?.[0] || ['soft_dev', 'dev_local'];
+      routeTasksData[cfg.route].slots.push({ id, tag: '新任務', title: cfg.title, desc: cfg.desc, isOngoing: false, btnText: '執行', rewardExp: (cfg.exp || V4_TIER_EXP[cfg.tier]), rewardCoins: cfg.coins, cat, sub, type: 'input_notes', defaultNote: '', v4New: true });
+    }
+  });
   for (const [, slot] of v4AllSlots()) {
     const cfg = V4_TASK_VERIFY[slot.id];
-    if (cfg?.tier) slot.rewardExp = V4_TIER_EXP[cfg.tier];
-    if (slot.v4BaseTitle === undefined) slot.v4BaseTitle = slot.title;
+    if (cfg?.tier) slot.rewardExp = (cfg.exp || V4_TIER_EXP[cfg.tier]);
+    if (cfg?.coins) slot.rewardCoins = cfg.coins;
+    if (slot.v4BaseTitle === undefined) { slot.v4BaseTitle = slot.title; slot.v4BaseDesc = slot.desc; }
     const base = V4C_BASE_TASKS[slot.id];
-    if (cfg && base) slot.title = cfg.title && cfg.title !== base.title ? cfg.title : slot.v4BaseTitle;
+    if (!cfg) continue;
+    const text = v4cTaskText(cfg, v4Career(cfg.route));
+    // 沒改過的預設任務沿用 APP 原本的文案；PM 改過或有職業專屬版本就用後台的
+    if (!base || text.title !== base.title) slot.title = text.title; else slot.title = slot.v4BaseTitle;
+    if (!base || text.desc !== base.desc) slot.desc = text.desc; else slot.desc = slot.v4BaseDesc;
   }
 }
 /* ---------- 任務庫（11/24：新人不用接任務） ----------
    accepted[id]＝派入日。任務庫＝已派入、未完成、未結束的系統任務；少於 N 個就從待派清單依序補上 */
 function v4PoolOrder() {
-  const order = typeof V4C_POOL_ORDER !== 'undefined' ? V4C_POOL_ORDER : Object.keys(V4_TASK_VERIFY);
+  // 依 PM 設定的待派順序（三條路線輪流），只派上架、單次、符合新人類型的任務；下架只影響之後派入
+  const order = typeof v4cPoolOrder === 'function' ? v4cPoolOrder(v4cPublished(), v4Career) : Object.keys(V4_TASK_VERIFY);
   const all = v4AllSlots();
   return order.map(id => all.find(([, s]) => s.id === id)).filter(Boolean);
 }
@@ -95,10 +112,62 @@ function v4InPool(id, state = v4VerifyLoad()) {
   const slot = v4AllSlots().find(([, s]) => s.id === id)?.[1];
   return !!slot && !!state.accepted[id] && !slot.isCompleted && state.reviews[id]?.status !== 'closed';
 }
+/* ---------- 每天重複的任務（PM 後台 RB-11）----------
+   - 另外派、不佔任務庫 N 個名額；開始日起每天派一筆
+   - 前一筆還沒完成就不派下一筆（不會累積）；今天完成的，隔天才派下一筆
+   - 過了結束日期不再派新的，已派的照常進行；下架同理
+   daily[id] = { date: 這一筆的派入日, doneAt: 完成日, n: 第幾筆 } */
+const v4IsDaily = id => V4_TASK_VERIFY[id]?.freq === 'daily' || v4Safe(() => v4cPublished().tasks[id]?.freq === 'daily', false);
+function v4DailyMarkDone(id, state) {
+  const d = state.daily?.[id];
+  if (d && !d.doneAt) { d.doneAt = v4Today(); return true; }
+  return false;
+}
+function v4DailySync() {
+  if (!v4Safe(() => isQuizCompleted, false)) return [];
+  const pub = v4cPublished();
+  const today = v4Today();
+  const state = v4VerifyLoad();
+  state.daily = state.daily || {};
+  const all = v4AllSlots();
+  const added = [];
+  let changed = false;
+  for (const [id, cfg] of Object.entries(pub.tasks)) {
+    if (cfg.freq !== 'daily') continue;
+    const slot = all.find(([, s]) => s.id === id)?.[1];
+    if (!slot) continue;
+    const cur = state.daily[id];
+    const finished = slot.isCompleted || state.reviews[id]?.status === 'closed';
+    if (cur && finished && v4DailyMarkDone(id, state)) changed = true;
+    if (cur && (!finished || cur.doneAt >= today)) continue; // 這一筆還沒完成，或今天才完成：等明天
+    if (cfg.active === false || !v4cCareerMatch(cfg, v4Career)) continue;
+    if ((cfg.startAt && today < cfg.startAt) || (cfg.endAt && today > cfg.endAt)) continue;
+    // 派新的一筆：任務卡恢復成未完成，用當下的設定、從今天起算
+    slot.isCompleted = false; slot.isOngoing = false;
+    if (slot.v4New) slot.defaultNote = ''; // 每天一筆新的回報，不帶前一天寫的內容
+    if (slot.checkItems) slot.checkItems.forEach(i => { i.checked = false; });
+    delete state.reviews[id];
+    state.accepted[id] = today;
+    state.acceptedCfg[id] = JSON.parse(JSON.stringify(cfg));
+    V4_TASK_VERIFY[id] = state.acceptedCfg[id];
+    const n = (cur?.n || 0) + 1;
+    state.daily[id] = { date: today, n };
+    v4Log({ type: 'accepted', source: 'daily', taskId: id, title: slot.title, mode: cfg.mode || 'manager', detail: `每天重複・第 ${n} 筆` });
+    added.push(slot.title);
+    changed = true;
+  }
+  if (changed) {
+    v4VerifySave(state);
+    if (added.length) v4Safe(() => hunterSave(), null);
+  }
+  return added;
+}
 function v4PoolSync() {
   if (!v4Safe(() => isQuizCompleted, false)) return [];
+  const firstFill = !Object.keys(v4VerifyLoad().accepted).length;
+  const daily = v4DailySync();
+  if (daily.length && !firstFill && typeof showCustomToast === 'function') showCustomToast(`今天的每日任務：${daily.join('、')}`, '🔁');
   const state = v4VerifyLoad();
-  const firstFill = !Object.keys(state.accepted).length;
   const order = v4PoolOrder();
   const added = [];
   let size = order.filter(([, s]) => v4InPool(s.id, state)).length;
@@ -124,6 +193,7 @@ function v4VerifyStatus(slot) {
   const cfg = V4_TASK_VERIFY[slot.id];
   if (!cfg || slot.isCompleted) return null;
   const state = v4VerifyLoad();
+  if (state.reviews[slot.id]?.status === 'approved') return 'approved'; // 可領取獎勵（店長核可或日報表達標）
   if (cfg.mode === 'manager') return state.reviews[slot.id]?.status || null; // pending／returned／closed
   return state.accepted[slot.id] ? 'waiting' : null;
 }
@@ -132,11 +202,11 @@ function v4ReportProgress(cfg, sinceDate, state) {
 }
 
 // 完成任務：依設定分配能力，再呼叫既有完成流程（發經驗、金幣、播動畫）
-function v4CompleteTask(routeKey, id, content, via) {
+function v4CompleteTask(routeKey, id, content, via, savedDevCode) {
   const slot = v4SlotById(routeKey, id);
   if (!slot || slot.isCompleted) return false;
   const cfg = V4_TASK_VERIFY[slot.id];
-  if (cfg?.tier) slot.rewardExp = V4_TIER_EXP[cfg.tier];
+  if (cfg?.tier) slot.rewardExp = (cfg.exp || V4_TIER_EXP[cfg.tier]);
   if (Array.isArray(slot.checkItems)) slot.checkItems.forEach(item => { item.checked = true; });
   if (slot.type === 'input_notes') {
     // 既有完成流程會讀委託視窗內的筆記欄；從後台完成時補一個隱藏欄位帶入送審內容
@@ -149,10 +219,12 @@ function v4CompleteTask(routeKey, id, content, via) {
     }
     note.value = content || slot.defaultNote || '公會長審核通過';
   }
-  activeTaskInModal = { routeKey, slot };
+  const devCode = savedDevCode || (activeTaskInModal?.slot === slot ? activeTaskInModal.devCode : null);
+  activeTaskInModal = { routeKey, slot, devCode };
   v4AbilitySplit = cfg?.abilities || null;
   v4VerifyBypass = true;
   try { submitCurrentTaskDemo(); } finally { v4VerifyBypass = false; v4AbilitySplit = null; }
+  if (slot.isCompleted && v4IsDaily(slot.id)) { const s = v4VerifyLoad(); if (v4DailyMarkDone(slot.id, s)) v4VerifySave(s); }
   if (slot.isCompleted) {
     v4Log({ type: 'completed', source: 'system', taskId: slot.id, title: slot.title, via: via || cfg?.mode || 'manager', exp: slot.rewardExp, abilities: (cfg?.abilities || []).map(([, k, w]) => `${V4_SKILL_NAMES[k] || k} ${Math.round(w * 100)}%`).join('、') });
   }
@@ -175,20 +247,19 @@ function v4HandleSubmit(original, args) {
   if (!cfg || slot.isCompleted) return original.apply(this, args);
   if (cfg.native) { // 社區勘查：既有流程，只補能力分配
     v4AbilitySplit = cfg.abilities;
-    try { return original.apply(this, args); } finally { v4AbilitySplit = null; }
+    try { return original.apply(this, args); } finally { v4AbilitySplit = null; if (slot.isCompleted && v4IsDaily(slot.id)) { const s = v4VerifyLoad(); if (v4DailyMarkDone(slot.id, s)) v4VerifySave(s); } }
   }
 
-  if (slot.type === 'input_notes' && !document.getElementById('task-note-textarea')?.value.trim()) { showCustomToast('請先填寫任務筆記。', '✍️'); return; }
+  if (slot.type === 'input_notes' && !document.getElementById('task-note-textarea')?.value.trim()) { showCustomToast('請先填寫回報內容。', '✍️'); return; }
   if (slot.type === 'checklist' && slot.checkItems && !slot.checkItems.every(i => i.checked)) { showCustomToast('請先將所有實務走訪項目全數打勾確認！', '⚠️'); return; }
 
   const state = v4VerifyLoad();
+  if (state.reviews[slot.id]?.status === 'approved') { v4ClaimTask(routeKey, slot.id); return; }
   if (!v4InPool(slot.id, state)) { showCustomToast('這個任務還在待派清單，完成任務庫裡的任務後會自動補上。', '⏳'); return; }
   if (cfg.mode === 'report') {
     const p = v4ReportProgress(cfg, state.accepted[slot.id], state);
     if (p.have >= p.need) {
-      closeModal('modal-task-action');
       v4CompleteTask(routeKey, slot.id, '', 'report');
-      showCustomToast(`📊 行程資料表核對通過：${p.have}/${p.need} 筆`, '✅');
       v4AfterVerifyChange();
       return;
     }
@@ -199,10 +270,11 @@ function v4HandleSubmit(original, args) {
   }
   // 店長判定
   const prev = state.reviews[slot.id];
+  if (prev?.status === 'approved') { v4ClaimTask(routeKey, slot.id); return; }
   if (prev?.status === 'pending') { showCustomToast('已在公會長審核中，請耐心等候。', '👑'); return; }
   if (prev?.status === 'closed') { showCustomToast(`這個任務已退回 ${V4_MAX_RETURNS} 次，任務已結束。`, '⛔'); return; }
   const content = v4CollectContent(slot);
-  state.reviews[slot.id] = { status: 'pending', routeKey, title: slot.title, tag: slot.tag, content, feedback: prev?.feedback || '', returnCount: prev?.returnCount || 0, submittedAt: new Date().toISOString() };
+  state.reviews[slot.id] = { status: 'pending', routeKey, devCode: activeTaskInModal.devCode, title: slot.title, tag: slot.tag, content, feedback: prev?.feedback || '', returnCount: prev?.returnCount || 0, submittedAt: new Date().toISOString() };
   v4VerifySave(state);
   v4Log({ type: 'submitted', source: 'system', taskId: slot.id, title: slot.title, detail: content.slice(0, 200) });
   closeModal('modal-task-action');
@@ -218,9 +290,14 @@ function v4ProcessReportTasks() {
     const cfg = V4_TASK_VERIFY[slot.id];
     if (!cfg || cfg.mode !== 'report' || slot.isCompleted || !state.accepted[slot.id]) continue;
     const p = v4ReportProgress(cfg, state.accepted[slot.id], state);
-    if (p.have >= p.need && v4CompleteTask(rk, slot.id, '', 'report')) done.push(slot.title);
+    if (p.have >= p.need && !state.reviews[slot.id]) { // 12/8：達標不自動完成，改「可領取獎勵」
+      state.reviews[slot.id] = { status: 'approved', via: 'report', routeKey: rk, title: slot.title, tag: slot.tag, content: '', approvedAt: new Date().toISOString() };
+      v4Log({ type: 'approved', source: 'system', taskId: slot.id, title: slot.title, via: 'report', detail: `行程資料表比對通過（${p.have}/${p.need}）` });
+      done.push(slot.title);
+    }
   }
-  return done;
+  if (done.length) v4VerifySave(state);
+  return [];
 }
 
 /* ---------- 店長派發任務（店長後台 Web 建立；新人不能拒絕） ---------- */
@@ -250,15 +327,9 @@ function v4SyncAssigned() {
       const have = v4ReportSum(task.reportTrips, (task.created || '').slice(0, 10) || v4Today(), verify);
       if (have >= (task.reportMin || 1)) { task.status = 'done'; task.reviewed = new Date().toISOString(); task.feedback = `行程資料表比對通過（${have}/${task.reportMin || 1}）`; changed = true; }
     }
-    if (task.status === 'done' && !task.rewarded) {
-      const exp = V4_TIER_EXP[task.tier] || task.exp || 20;
-      v4GrantAbilities(task.abilities, exp, `店長派發任務【${task.title}】`);
-      const coins = Number(task.coins) || 0;
-      if (coins > 0) v4Safe(() => { userCoins += coins; updateCurrencyUI(); }, null);
-      task.rewarded = true; changed = true;
-      rewarded.push(task.title);
-      v4Log({ type: 'completed', source: 'assign', taskId: task.id, title: task.title, via: task.verify || 'manager', exp, abilities: (task.abilities || []).map(([, k, w]) => `${V4_SKILL_NAMES[k] || k} ${Math.round(w * 100)}%`).join('、') });
-    }
+    // 12/7：過了期限還沒完成 → 已失效、沒有獎勵（已送店長審核的不算，等店長處理）
+    if ((task.status === 'todo' || (task.status === 'review' && task.verify === 'report')) && task.due && task.due < v4Today()) { task.status = 'expired'; changed = true; v4Log({ type: 'expired', source: 'assign', taskId: task.id, title: task.title }); }
+    // 12/8：status done 且未入帳＝可領取獎勵，新人點「領取獎勵」才入帳（v4ClaimAssigned）
   }
   if (changed) {
     if (typeof managerSave === 'function') managerSave(state); else localStorage.setItem('sinyi-formal-manager-tasks-v1', JSON.stringify(state));
@@ -266,6 +337,30 @@ function v4SyncAssigned() {
   }
   return rewarded;
 }
+function v4ClaimAssigned(id) {
+  const state = v4AssignLoad();
+  const task = state?.tasks.find(t => t.id === id);
+  if (!task || task.member !== state.active || task.status !== 'done' || task.rewarded) return false;
+  const exp = Number(task.exp) || V4_TIER_EXP[task.tier] || 20; // 12/7：用派發當下存的經驗值（來自 PM 系統參數）
+  v4GrantAbilities(task.abilities, exp, `店長派發任務【${task.title}】`);
+  const coins = Number(task.coins) || 0;
+  if (coins > 0) v4Safe(() => { userCoins += coins; updateCurrencyUI(); }, null);
+  task.rewarded = true;
+  if (typeof managerSave === 'function') managerSave(state); else localStorage.setItem('sinyi-formal-manager-tasks-v1', JSON.stringify(state));
+  v4Safe(() => { if (typeof managerLoad === 'function') managerLoad(); }, null);
+  v4Log({ type: 'completed', source: 'assign', taskId: task.id, title: task.title, via: task.verify || 'manager', exp, abilities: (task.abilities || []).map(([, k, w]) => `${V4_SKILL_NAMES[k] || k} ${Math.round(w * 100)}%`).join('、') });
+  if (typeof v4NotifyMarkRead === 'function') v4NotifyMarkRead(task.title);
+  showCustomToast(`領取獎勵：${task.title}　+${exp} EXP${coins > 0 ? `・+${coins} 金幣` : ''}`, '🎉');
+  // 跟系統任務一樣播開寶箱動畫（難度小／中／大 → 木／銀／金寶箱）
+  if (typeof playQuestCompleteAnimation === 'function' && typeof v5Enqueue === 'function') v5Enqueue(() => playQuestCompleteAnimation({ title: task.title, coins, exp, tier: { S: 'wood', M: 'silver', L: 'gold' }[task.tier] || 'wood' }), { front: true });
+  if (typeof managerRender === 'function') managerRender();
+  v4AfterVerifyChange();
+  return true;
+}
+document.addEventListener('click', event => {
+  const btn = event.target.closest('[data-v4-claim-assign]');
+  if (btn) v4ClaimAssigned(btn.dataset.v4ClaimAssign);
+});
 // 新人端「店長派發」卡片：日報表判定的按「完成」後等行程資料表比對；店長審核的寫文字回報
 function v4DecorateAssignCards() {
   const state = v4AssignLoad();
@@ -273,14 +368,19 @@ function v4DecorateAssignCards() {
   const verify = v4VerifyLoad();
   for (const task of state.tasks) {
     const area = document.getElementById('mt-report-' + task.id)?.closest('details');
-    const card = area?.closest('.mt-card') || [...document.querySelectorAll('#mt-member-list .mt-card')].find(c => c.querySelector(`[data-id="${task.id}"]`));
+    const card = area?.closest('.mt-card') || [...document.querySelectorAll('#mt-member-list .mt-card')].find(c => c.querySelector(`[data-id="${task.id}"]`))
+      || [...document.querySelectorAll('#mt-member-list .mt-card')].find(c => c.querySelector('h4')?.textContent === task.title && !c.querySelector('[data-id]')); // 已完成的卡沒有按鈕，用標題對
     if (!card || card.querySelector('.v4-assign-meta')) continue;
-    const exp = V4_TIER_EXP[task.tier] || task.exp;
+    const exp = Number(task.exp) || V4_TIER_EXP[task.tier];
     const meta = document.createElement('p');
     meta.className = 'v4-assign-meta';
     meta.textContent = `${task.verify === 'report' ? '📊 日報表判定' : '👑 店長審核'}${exp ? `・難度${V4_TIER_NAME[task.tier] || ''} +${exp} EXP` : ''}${Number(task.coins) > 0 ? `・🪙 +${task.coins}` : ''}`;
     card.querySelector('h4')?.after(meta);
     if (task.detail) { const d = document.createElement('p'); d.className = 'mt-description'; d.textContent = task.detail; meta.after(d); }
+    if (task.status === 'done' && !task.rewarded && task.member === state.active) {
+      card.classList.add('is-claim');
+      card.insertAdjacentHTML('beforeend', `<button type="button" class="mt-primary v4-claim-btn" data-v4-claim-assign="${v4Esc(task.id)}">領取獎勵</button>`);
+    }
     if (task.verify === 'report' && ['todo', 'review'].includes(task.status) && task.member === state.active) {
       const have = v4ReportSum(task.reportTrips || [], (task.created || '').slice(0, 10), verify);
       const p = document.createElement('div');
@@ -295,7 +395,7 @@ function v4DecorateAssignCards() {
 }
 
 /* ---------- 新人端：委託視窗與任務條顯示分類／狀態 ---------- */
-const V4_STATUS_TEXT = { waiting: '等待行程資料表', pending: '審核中', returned: '退回補正', closed: '已結束' };
+const V4_STATUS_TEXT = { approved: '可領取獎勵', waiting: '等行程同步', pending: '審核中', returned: '退回補正', closed: '已結束' };
 function v4DecorateVerifyModal(routeKey, id) {
   const panel = document.getElementById('modal-task-action')?.firstElementChild;
   const slot = v4SlotById(routeKey, id);
@@ -311,7 +411,7 @@ function v4DecorateVerifyModal(routeKey, id) {
   const abilities = (cfg.abilities || []).map(([, k, w]) => `${V4_SKILL_NAMES[k] || k} ${Math.round(w * 100)}%`).join('、');
   const box = document.createElement('div');
   box.className = `v4-verify-box is-${cfg.mode}`;
-  const growth = `<p>難度${V4_TIER_NAME[cfg.tier] || ''}・+${V4_TIER_EXP[cfg.tier] || slot.rewardExp} EXP・成長：${abilities}</p>`;
+  const growth = `<p>難度${V4_TIER_NAME[cfg.tier] || ''}・+${(cfg.exp || V4_TIER_EXP[cfg.tier]) || slot.rewardExp} EXP・成長：${abilities}</p>` + (cfg.freq === 'daily' ? `<p class="v4-daily-note">🔁 每天重複：今天這一筆完成後，明天再派下一筆${cfg.endAt ? `（派到 ${cfg.endAt}）` : ''}</p>` : '');
   if (cfg.mode === 'report') {
     const p = v4ReportProgress(cfg, state.accepted[slot.id], state);
     box.innerHTML = state.accepted[slot.id]
@@ -323,7 +423,7 @@ function v4DecorateVerifyModal(routeKey, id) {
     box.innerHTML = growth;
   } else {
     const review = state.reviews[slot.id];
-    box.innerHTML = `<b>👑 店長審核</b><p>${cfg.native ? '到冒險地圖勘查 D1 大樓，送出後由店長在後台（Web）審核。' : '用文字回報成果，送出後由店長在後台（Web）審核，核可後自動發放獎勵。請勿填寫客戶個資。'}</p>${growth}
+    box.innerHTML = `<b>👑 店長審核</b><p>${cfg.native ? '到冒險地圖勘查 D1 大樓，送出後由店長在後台（Web）審核。' : '用文字回報成果，送出後由店長在後台（Web）審核，核可後自動發放獎勵。請勿填寫客戶個資。'}</p>${!cfg.native && cfg.hint ? `<p>📝 回報提示：${v4Esc(cfg.hint)}</p>` : ''}${growth}
       ${!v4InPool(slot.id, state) && !status ? '<p class="v4-verify-state">⏳ 這個任務還在待派清單，完成任務庫裡的任務後會自動補上</p>' : ''}
       ${status === 'pending' ? '<p class="v4-verify-state">⏳ 審核中：已送出，等待公會長核可</p>' : ''}
       ${status === 'returned' ? `<p class="v4-verify-state is-returned">↩ 退回補正（第 ${review?.returnCount || 1} 次，修改後可再送審）：${v4Esc(review?.feedback || '')}</p>` : ''}
@@ -337,6 +437,16 @@ function v4DecorateVerifyModal(routeKey, id) {
   (document.getElementById('modal-task-title') || panel.firstElementChild).after(box);
 }
 
+// 每天重複的任務卡：今天完成的顯示「明天再派」；還沒派的顯示原因
+function v4DailyStripState(strip, id) {
+  const cfg = v4Safe(() => v4cPublished().tasks[id], null) || V4_TASK_VERIFY[id];
+  const d = v4VerifyLoad().daily?.[id];
+  const today = v4Today();
+  const done = strip.querySelector('.v4-stamp-done');
+  if (done) { done.textContent = cfg && ((cfg.endAt && today >= cfg.endAt) || cfg.active === false) ? '已完成・不再派' : '今天已完成・明天再派'; return; }
+  const lock = strip.querySelector('.v4-lock');
+  if (lock && !d && cfg) lock.textContent = cfg.startAt && today < cfg.startAt ? `🔁 ${cfg.startAt} 開始` : cfg.endAt && today > cfg.endAt ? '🔁 已過結束日' : '🔁 未開放';
+}
 function v4DecorateVerifyStrips() {
   document.querySelectorAll('#tasks-slots-container .v4-strip').forEach(strip => {
     const btn = strip.querySelector('[onclick^="openTaskActionModal"]');
@@ -346,7 +456,8 @@ function v4DecorateVerifyStrips() {
     const cfg = V4_TASK_VERIFY[cfgId];
     if (!cfg || strip.querySelector('.v4-verify-tag')) return;
     const small = strip.querySelector('.v4-strip-body small');
-    small?.insertAdjacentHTML('beforeend', `<span class="v4-verify-tag is-${cfg.mode}">${cfg.mode === 'report' ? '📊 日報表' : '👑 店長'}</span>`);
+    small?.insertAdjacentHTML('beforeend', `<span class="v4-verify-tag is-${cfg.mode}">${cfg.mode === 'report' ? '📊 日報表' : '👑 店長'}</span>${cfg.freq === 'daily' ? '<span class="v4-verify-tag is-daily">🔁 每天</span>' : ''}`);
+    if (cfg.freq === 'daily') v4DailyStripState(strip, cfgId);
     const slot = match ? v4SlotById(match[1], match[2]) : null;
     const status = v4VerifyStatus(slot);
     if (btn && status) { btn.textContent = V4_STATUS_TEXT[status]; btn.classList.add('is-status', 'is-' + status); }
@@ -385,20 +496,31 @@ function v4SyncFromManager() {
   if (v4Syncing || document.getElementById('app-shell')?.classList.contains('v4-quiz-lock') || !v4Safe(() => isQuizCompleted, false)) return;
   v4Syncing = true;
   try {
-    const state = v4VerifyLoad();
-    const approved = Object.entries(state.reviews).filter(([, r]) => r.status === 'approved');
-    const titles = [];
-    for (const [id, review] of approved) {
-      const s = v4VerifyLoad(); delete s.reviews[id]; v4VerifySave(s);
-      if (v4CompleteTask(review.routeKey, id, review.content, 'manager')) titles.push(review.title);
-    }
+    // 12/8：店長核可後不自動發獎勵，任務改成「可領取獎勵」，新人回 APP 點領取才發（通知由 notify-v4 掃描產生）
     const reportDone = v4ProcessReportTasks();
     const assignDone = v4SyncAssigned();
-    const all = [...titles, ...reportDone, ...assignDone];
+    const all = [...reportDone, ...assignDone];
     v4PoolSync();
     if (all.length) showCustomToast(`任務完成：${all.join('、')}`, '🎉');
     v4AfterVerifyChange();
   } finally { v4Syncing = false; }
+}
+
+// 新人點「領取獎勵」：店長已核可的任務在這時才完成、發經驗與金幣、播動畫
+function v4ClaimTask(routeKey, id) {
+  const state = v4VerifyLoad();
+  const review = state.reviews[id];
+  if (!review || review.status !== 'approved') return false;
+  delete state.reviews[id]; v4VerifySave(state);
+  if (typeof closeModal === 'function') closeModal('modal-task-action');
+  const done = v4CompleteTask(review.routeKey || routeKey, id, review.content, review.via === 'report' ? 'report' : 'manager', review.devCode);
+  if (done) {
+    const companion = typeof squadTaskCharacter === 'function' ? squadTaskCharacter(review) : null;
+    showCustomToast(`領取獎勵：${review.title}${companion ? ' ' + companion.name + '：' + squadLine(companion.id, 'taskComplete') : ''}`, '🎉');
+  }
+  v4PoolSync();
+  v4AfterVerifyChange();
+  return done;
 }
 
 /* ---------- 啟動與包裝 ---------- */

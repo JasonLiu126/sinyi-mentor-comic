@@ -17,7 +17,7 @@ function formalRestoreRuntime(raw){
     const route=routeTasksData[key];for(const row of rows){const slot=route.slots.find(s=>s.id===row.id);slot.isCompleted=row.done;slot.isOngoing=row.ongoing;if(row.done)slot.desc='✅ 已圓滿完成該任務檢核與日報登錄';}
     if(!rows.some(r=>r.done))continue;
     const next=route.slots.find(s=>!s.isCompleted&&!s.isHidden);
-    if(next){Object.assign(route.hero,{title:next.title,desc:`目標：${next.desc}，點擊下方按鈕即可開啟檢核與執行。`,badge:`${next.tag}｜進行中`,time:'接取於 剛才',cond:'完成該課題各項指標登錄',reward:`🪙 ${next.rewardCoins||150} 盲盒幣 ｜ 經驗 EXP +${next.rewardExp||20}`,actionText:`📋 立即執行【${next.tag}】`});}
+    if(next){Object.assign(route.hero,{title:next.title,desc:`目標：${next.desc}，點擊下方按鈕即可開啟檢核與執行。`,badge:`${next.tag}｜進行中`,time:'接取於 剛才',cond:'完成該課題各項指標登錄',reward:`🪙 ${next.rewardCoins||150} 金幣 ｜ 經驗 EXP +${next.rewardExp||20}`,actionText:`📋 立即執行【${next.tag}】`});}
     else Object.assign(route.hero,{title:`恭喜！【${key==='dev'?'社區深耕':key==='sal'?'既有人脈':'冒險基本功'}】今日挑戰全數達成！`,badge:'🏆 路線全通關',time:'本日進度達標',desc:'你已奠定紮實的新人實戰經驗，可前往「修練學院」或「信義地圖」探索更多案源。',cond:'本日所有挑戰皆已通關領獎',reward:'✨ 達成每日大滿貫成就！',actionText:'🎓 前往修練學院對練'});
   }
   for(const [key,scores] of Object.entries(runtime.scores))for(const item of handbookDatabase[key].items)item.score=scores[item.key];
@@ -71,10 +71,11 @@ function formalQuizOpen(restart=false){
   for(const modal of document.querySelectorAll('.formal-feature-modal')){if(modal.id==='mt-dialog')modal.hidden=true;else modal.classList.add('hidden');}
   document.getElementById('app-shell').inert=false;document.getElementById('mentor-float')?.setAttribute('aria-expanded','false');
   for(const id of ['tasks','map','handbook','showcase','academy'])document.getElementById('tab-'+id).classList.add('hidden');
-  if(restart){formalManualDevCode=null;formalManualSalCode=null;userQuizAnswers={};currentQuizIndex=0;}else if(isQuizCompleted)currentQuizIndex=0;
+  if(restart){if(typeof v4cQuizStart==='function')officialQuestions=v4cQuizStart(true);formalManualDevCode=null;formalManualSalCode=null;userQuizAnswers={};currentQuizIndex=0;}else if(isQuizCompleted)currentQuizIndex=0;
   document.getElementById('screen-quiz-flow').classList.remove('hidden');renderQuizQuestion();
   document.getElementById('app-main-scroll').scrollTo({top:0});
   const title=document.getElementById('quiz-question-title');title.setAttribute('tabindex','-1');title.focus({preventScroll:true});
+  if(typeof squadQuizIntro==='function')squadQuizIntro();
 }
 function formalMakeModal(id,title,body){const node=document.createElement('div');node.id=id;node.className='formal-feature-modal hidden';node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-labelledby',id+'-title');node.innerHTML=`<div class="ff-panel"><div class="ff-heading"><h2 id="${id}-title">${title}</h2><button onclick="formalClose('${id}')" aria-label="關閉${title}">✕</button></div><div class="ff-body">${body}</div></div>`;document.body.appendChild(node);node.addEventListener('click',e=>{if(e.target===node)formalClose(id);});node.addEventListener('keydown',e=>{if(e.key==='Escape'){formalClose(id);return;}if(e.key!=='Tab')return;const a=[...node.querySelectorAll('button,input,textarea,select,summary')].filter(n=>!n.disabled&&n.getClientRects().length);if(e.shiftKey&&document.activeElement===a[0]){e.preventDefault();a.at(-1)?.focus();}else if(!e.shiftKey&&document.activeElement===a.at(-1)){e.preventDefault();a[0]?.focus();}});return node;}
 window.addEventListener('DOMContentLoaded',()=>{

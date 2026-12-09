@@ -790,7 +790,7 @@ details.v4-demo > summary { padding: 8px 12px; cursor: pointer; font-weight: 900
   background: linear-gradient(170deg, var(--v4-parch), var(--v4-parch-2)) !important; border-color: var(--v4-gold) !important; }
 #quiz-options-area > .bg-lego-yellow *, #quiz-options-area > .bg-amber-100 *, #quiz-options-area > .bg-emerald-50 *, #quiz-options-area > .border-lego-green * { color: var(--v4-parch-text) !important; }
 #quiz-options-area .font-pixel { font-family: var(--v4-font-en) !important; color: var(--v4-gold) !important; font-size: 14px !important; }
-#quiz-options-area button { background: var(--v4-ink) !important; border-color: var(--v4-line) !important; color: var(--v4-muted) !important; width: 28px !important; height: 28px !important; border-radius: 8px !important; }
+#quiz-options-area > * button { background: var(--v4-ink) !important; border-color: var(--v4-line) !important; color: var(--v4-muted) !important; width: 28px !important; height: 28px !important; border-radius: 8px !important; }
 #quiz-options-area .bg-lego-green { background: var(--v4-gold) !important; color: var(--v4-gold-btn-text) !important; }
 #quiz-sort-footer, #quiz-container > .flex:last-child { border-color: var(--v4-line) !important; }
 #sort-progress-text { color: var(--v4-muted) !important; }
@@ -1016,3 +1016,5 @@ svg.v5-hero { width: 80%; }
 /* 適性測驗前兩名（11/24 定版） */
 .v4-awaken-rank { margin: 8px 0; padding: 8px 10px; }
 .v4-awaken-rank p { margin: 2px 0; font-size: 11px; line-height: 1.5; color: var(--v4-ink); }
+.v4-verify-tag.is-daily { background: #5B3FA8; }
+.v4-daily-note { color: #5B3FA8; font-weight: 700; }

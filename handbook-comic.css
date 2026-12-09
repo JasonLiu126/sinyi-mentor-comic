@@ -1,0 +1,180 @@
+/* =========================================================
+   能力值頁漫畫風改版（2026-12-09）
+   - 角色卡：放射線底、粗黑描邊、Lv 爆炸徽章、稱號／夥伴貼紙
+   - 一條分類切換（綜合／專業／開發／銷售）
+   - 技能改兩欄圓環卡，說明改成點選後在對話框顯示
+   ========================================================= */
+#tab-handbook.hb2 {
+  --hb-ink: #132440; --hb-paper: #fff7dd;
+  --hb-all: #ffc93c; --hb-all-dark: #8a6200;
+  --hb-hard: #4f8cf0; --hb-hard-dark: #1f4594;
+  --hb-dev: #f08a4b; --hb-dev-dark: #8a3d12;
+  --hb-sal: #2fae8c; --hb-sal-dark: #17594c;
+  color: var(--hb-ink);
+}
+#tab-handbook.hb2 > * + * { margin-top: 14px; }
+#tab-handbook.hb2 [data-lane="all"], #tab-handbook.hb2 .is-all { --lane: var(--hb-all); --lane-dark: var(--hb-all-dark); }
+#tab-handbook.hb2 [data-lane="hard"], #tab-handbook.hb2 .is-hard { --lane: var(--hb-hard); --lane-dark: var(--hb-hard-dark); }
+#tab-handbook.hb2 [data-lane="dev"], #tab-handbook.hb2 .is-dev { --lane: var(--hb-dev); --lane-dark: var(--hb-dev-dark); }
+#tab-handbook.hb2 [data-lane="sal"], #tab-handbook.hb2 .is-sal { --lane: var(--hb-sal); --lane-dark: var(--hb-sal-dark); }
+
+/* ---------- 角色卡 ---------- */
+.hb2-hero {
+  position: relative; height: 292px; overflow: hidden; border-radius: 18px;
+  border: 3px solid var(--hb-ink); box-shadow: 5px 5px 0 var(--hb-ink);
+  background: var(--hb-paper);
+}
+.hb2-burst {
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(circle at 27% 72%, rgba(255,255,255,.95) 0 14%, transparent 46%),
+    repeating-conic-gradient(from 0deg at 27% 72%, var(--lane) 0 7deg, transparent 7deg 15deg),
+    radial-gradient(circle, rgba(19,36,64,.13) 1.2px, transparent 1.6px) 0 0 / 9px 9px,
+    var(--hb-paper);
+  opacity: .55;
+  transition: background .3s;
+}
+.hb2-art {
+  position: absolute; left: -10px; bottom: -4px; height: 86%; max-width: 50%;
+  object-fit: contain; object-position: bottom; z-index: 2;
+  filter: drop-shadow(3px 3px 0 rgba(19,36,64,.35));
+  animation: hb2-bob 3.2s ease-in-out infinite;
+}
+@keyframes hb2-bob { 50% { transform: translateY(-4px); } }
+.hb2-id { position: absolute; left: 10px; top: 10px; z-index: 3; display: flex; align-items: center; gap: 6px; }
+.hb2-lv {
+  display: grid; place-items: center; width: 54px; height: 54px; flex: none;
+  font: 900 24px/1 var(--v4-font-serif, serif); color: var(--hb-ink);
+  background: #ffd13b; border: 3px solid var(--hb-ink);
+  clip-path: polygon(50% 0, 61% 17%, 81% 9%, 80% 30%, 100% 37%, 86% 53%, 98% 71%, 77% 74%, 73% 95%, 55% 83%, 38% 100%, 31% 79%, 10% 82%, 17% 62%, 0 50%, 16% 37%, 8% 17%, 30% 18%, 38% 0);
+  padding-top: 4px; position: relative;
+}
+.hb2-lv small { position: absolute; top: 11px; font-size: 9px; letter-spacing: 1px; }
+.hb2-lv::after { content: none; }
+.hb2-name {
+  display: flex; flex-direction: column; padding: 3px 10px 4px; border-radius: 10px;
+  background: var(--hb-ink); color: #fff; transform: rotate(-2deg);
+}
+.hb2-name b { font-size: 17px; font-weight: 900; line-height: 1.15; }
+.hb2-name small { font-size: 10px; font-weight: 700; color: #ffda74; }
+.hb2-radar { position: absolute; right: 2px; top: 52px; width: 58%; max-width: 230px; z-index: 1; }
+#tab-handbook.hb2 .hb2-radar .v4-radar { position: static; width: 100%; max-width: none; }
+#tab-handbook.hb2 .v4-radar-grid polygon, #tab-handbook.hb2 .v4-radar-grid line { stroke: rgba(19,36,64,.32); stroke-width: 1.2; }
+#tab-handbook.hb2 .v4-radar-grid polygon:first-child { stroke: var(--hb-ink); stroke-width: 2; fill: rgba(255,255,255,.7); }
+#tab-handbook.hb2 .v4-radar-shape { fill: var(--lane); fill-opacity: .55; stroke: var(--lane-dark); stroke-width: 3; }
+#tab-handbook.hb2 .v4-radar text { fill: var(--hb-ink); font-size: 13px; paint-order: stroke; stroke: var(--hb-paper); stroke-width: 4px; stroke-linejoin: round; }
+.hb2-stickers { position: absolute; right: 10px; bottom: 10px; z-index: 3; display: flex; gap: 6px; }
+.hb2-sticker {
+  display: inline-flex; align-items: center; gap: 4px; padding: 4px 10px 4px 6px; border-radius: 999px;
+  font-size: 13px; font-weight: 900; background: #fff; border: 2.5px solid var(--hb-ink); box-shadow: 2px 2px 0 var(--hb-ink);
+}
+.hb2-sticker svg { width: 20px; height: 20px; flex: none; }
+.hb2-sticker.is-title { transform: rotate(-4deg); background: #fff1b8; }
+.hb2-sticker.is-party { transform: rotate(3deg); }
+
+/* ---------- 分類切換 ---------- */
+.hb2-switch { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.hb2-switch > button {
+  display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 7px 0 6px; border-radius: 14px;
+  background: var(--hb-paper); color: var(--hb-ink); border: 2.5px solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink);
+  transition: transform .12s, box-shadow .12s, background .2s;
+}
+.hb2-switch > button b { font-size: 16px; font-weight: 900; line-height: 1.2; }
+.hb2-switch > button small { font-size: 11px; font-weight: 900; color: var(--lane-dark); }
+.hb2-switch > button[aria-selected="true"] { background: var(--lane); transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--hb-ink); }
+.hb2-switch > button[aria-selected="true"] small { color: var(--hb-ink); }
+.hb2-switch > button.is-all[aria-selected="true"] small, .hb2-switch > button[aria-selected="true"] small { opacity: .8; }
+.hb2-switch > button:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--hb-ink); }
+
+/* ---------- 技能圓環卡 ---------- */
+#tab-handbook.hb2 .hb2-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+#tab-handbook.hb2 .hb2-list.is-groups { grid-template-columns: repeat(3, 1fr); }
+#tab-handbook.hb2 .hb2-list > * + * { margin-top: 0 !important; }
+.hb2-tile {
+  display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px 9px; border-radius: 16px;
+  background: #fff; color: var(--hb-ink); border: 2.5px solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink);
+  transition: transform .12s, box-shadow .12s, background .2s;
+}
+.hb2-tile b { font-size: 16px; font-weight: 900; line-height: 1.2; }
+.hb2-tile span { font-size: 11px; font-weight: 900; color: rgba(19,36,64,.6); font-variant-numeric: tabular-nums; }
+.hb2-tile[aria-pressed="true"] { background: var(--hb-paper); outline: 3px solid var(--lane); outline-offset: -7px; transform: translate(-1px, -2px); box-shadow: 4px 5px 0 var(--hb-ink); }
+.hb2-tile:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--hb-ink); }
+.hb2-tile.is-zero { background: #eef0f4; }
+.hb2-tile.is-zero .hb2-ring-on { stroke: transparent; }
+.hb2-tile.is-zero .hb2-ring-num, .hb2-tile.is-zero b { opacity: .55; }
+.hb2-ring { width: 62px; height: 62px; }
+.hb2-ring-bg { fill: #fff; stroke: #e3e6ee; stroke-width: 8; }
+.hb2-ring-on { fill: none; stroke: var(--lane); stroke-width: 8; stroke-linecap: round; animation: hb2-fill .7s ease both; }
+@keyframes hb2-fill { from { stroke-dasharray: 0 999; } }
+.hb2-ring::after { content: none; }
+.hb2-ring-lv { font: 900 9px var(--v4-font-sans, sans-serif); fill: var(--lane-dark); letter-spacing: 1px; }
+.hb2-ring-num { font: 900 19px var(--v4-font-serif, serif); fill: var(--hb-ink); }
+.hb2-list.is-groups .hb2-tile[data-lane] .hb2-ring-on { stroke: var(--lane); }
+
+/* ---------- 說明對話框 ---------- */
+.hb2-bubble {
+  position: relative; margin-top: 16px !important; padding: 12px 14px; border-radius: 16px;
+  background: #fff; color: var(--hb-ink); border: 2.5px solid var(--hb-ink); box-shadow: 3px 3px 0 var(--hb-ink);
+}
+.hb2-bubble::before {
+  content: ""; position: absolute; left: 28px; top: -12px; width: 18px; height: 18px; background: #fff;
+  border-left: 2.5px solid var(--hb-ink); border-top: 2.5px solid var(--hb-ink); transform: rotate(45deg);
+}
+.hb2-bubble:empty { display: none; }
+.hb2-bubble b { display: inline-block; font-size: 15px; font-weight: 900; padding: 0 8px; margin-bottom: 4px; border-radius: 6px; background: var(--lane); }
+.hb2-bubble p { font-size: 13px; line-height: 1.6; font-weight: 700; color: rgba(19,36,64,.82); }
+.hb2-need { display: inline-block; margin-top: 8px; font-size: 12px; font-weight: 900; color: var(--lane-dark); }
+.hb2-bubble[data-lane="all"] p { text-align: center; }
+.hb2-bubble[data-lane="all"]::before { left: 50%; margin-left: -9px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .hb2-art, .hb2-ring-on { animation: none; }
+}
+
+/* 舊的三分頁列已由上方分類切換取代 */
+#tab-handbook.hb2 #v4-hb-tabs[hidden] { display: none !important; }
+.hb2-ring-on[stroke-dasharray^="0.0 "] { stroke: transparent; }
+
+/* Lv 徽章：圓形貼紙（clip-path 會切掉描邊，改用圓形） */
+.hb2-lv {
+  clip-path: none; border-radius: 50%; width: 50px; height: 50px; padding: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0;
+  font-size: 22px; line-height: 1; box-shadow: 2px 3px 0 var(--hb-ink); transform: rotate(-8deg);
+  background: radial-gradient(circle at 35% 30%, #fff3b0 0 18%, #ffd13b 19%);
+}
+.hb2-lv small { position: static; font-size: 9px; line-height: 1; margin-bottom: 1px; }
+
+/* 技能卡改橫式，縮短高度：圓環在左、名稱與分數在右 */
+#tab-handbook.hb2 .hb2-list:not(.is-groups) { gap: 9px; }
+.hb2-list:not(.is-groups) .hb2-tile {
+  display: grid; grid-template-columns: 48px 1fr; grid-template-rows: auto auto; column-gap: 8px; row-gap: 0;
+  align-items: center; justify-items: start; text-align: left; padding: 7px 10px 7px 7px; border-radius: 14px;
+}
+.hb2-list:not(.is-groups) .hb2-ring { grid-row: 1 / 3; width: 48px; height: 48px; }
+.hb2-list:not(.is-groups) .hb2-tile b { align-self: end; font-size: 15px; }
+.hb2-list:not(.is-groups) .hb2-tile span { align-self: start; }
+
+/* 貼紙拿掉後：雷達往下置中，並疊在角色上方，避免左側標籤被立繪蓋住 */
+.hb2-radar { top: 64px; z-index: 3; }
+
+/* 12/9：說明框內「可以練這項的任務」 */
+.hb2-tasks { margin-top: 10px; padding-top: 10px; border-top: 2px dashed rgba(19,36,64,.25); display: flex; flex-direction: column; gap: 7px; }
+.hb2-tasks h4 { font-size: 13px; font-weight: 900; }
+.hb2-tasks.is-empty { font-size: 12px; font-weight: 700; color: rgba(19,36,64,.6); }
+.hb2-task {
+  position: relative; display: grid; grid-template-columns: 1fr auto; grid-template-areas: "src meta" "title meta";
+  align-items: center; column-gap: 8px; text-align: left; padding: 7px 28px 7px 10px; border-radius: 12px;
+  background: var(--hb-paper); color: var(--hb-ink); border: 2px solid var(--hb-ink); box-shadow: 2px 2px 0 var(--hb-ink);
+}
+.hb2-task::after { content: "›"; position: absolute; right: 10px; top: 50%; transform: translateY(-52%); font-size: 22px; font-weight: 900; }
+.hb2-task:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--hb-ink); }
+.hb2-task-src { grid-area: src; font-size: 10px; font-weight: 900; color: var(--lane-dark); }
+.hb2-task b { grid-area: title; font-size: 14px; font-weight: 900; line-height: 1.3; }
+.hb2-task-meta { grid-area: meta; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; font-size: 12px; font-weight: 900; color: var(--lane-dark); white-space: nowrap; }
+.hb2-task-meta i { font-style: normal; font-size: 10px; padding: 1px 6px; border-radius: 999px; background: #e3e6ee; color: var(--hb-ink); }
+.hb2-task.is-approved .hb2-task-meta i, .hb2-task.is-claim .hb2-task-meta i { background: #ffd13b; }
+.hb2-task.is-returned .hb2-task-meta i { background: #ffd0c2; }
+/* 從能力值跳到店長指派卡片時閃一下 */
+@keyframes hb2-flash { 0%, 100% { box-shadow: none; } 30%, 70% { box-shadow: 0 0 0 4px #ffd13b; } }
+#mt-member-list .mt-card.hb2-flash { animation: hb2-flash 1.4s ease 2; }
+.hb2-bubble .hb2-task b { display: block; padding: 0; margin: 0; border-radius: 0; background: none; }
