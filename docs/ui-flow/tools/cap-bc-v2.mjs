@@ -39,8 +39,6 @@ export default async app => {
   await app.tap('店長指派', btn('店長指派')); await app.wait(500);
   await app.shot('C13-assigned-empty', '店長指派分頁（沒有任務時）');
   await app.tap('系統任務', btn('系統任務')); await app.wait(500);
-  await app.tap('地圖任務', card('完成 D1 大樓的社區勘查')); await app.wait(1500);
-  await app.shot('C07-task-map', '地圖任務 → 直接打開社區勘查');
   // 店長指派任務（示範資料）
   await app.eval(`const k='sinyi-formal-manager-tasks-v1';const s=JSON.parse(localStorage.getItem(k)||'null')||{version:1,members:[{id:'self',name:'我（目前業務）'}],active:'self',tasks:[]};
     s.tasks.push({id:crypto.randomUUID(),member:'self',title:'拜訪 3 位社區管理員',description:'到 D1 大樓跟管理員打招呼，記下管理費與住戶狀況',category:'開發',due:'2026-12-10',status:'todo',report:'',feedback:'',created:new Date().toISOString()});localStorage.setItem(k,JSON.stringify(s));`);

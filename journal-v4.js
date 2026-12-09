@@ -312,8 +312,7 @@ function v4RenderQuestList(tab) {
       if (!card) return;
       const { questId: id, questRoute: rk, questStatus: st } = card.dataset;
       if (st === 'approved' && typeof v4ClaimTask === 'function') v4ClaimTask(rk, id);
-      else if (st === 'map') { v4Safe(() => switchRoute(rk), null); handleHeroAction(rk); }
-      else openTaskActionModal(rk, id);
+      else openTaskActionModal(rk, id); // 12/9 PO：地圖任務也跟其他任務一樣先開詳細頁，再從詳細頁「前往地圖勘查」
     });
     block.querySelector('.v4-journal-block-title')?.after(filter);
     filter.after(list);
@@ -462,8 +461,8 @@ function v4RenderTaskDetail(routeKey, id) {
     if (state.accepted[id]) progress = `<div class="v4-detail-progress"><span>目前 ${p.have} / ${p.need} 筆</span><div class="v4-expbar"><i style="width:${Math.min(100, Math.round(p.have / p.need * 100))}%"></i></div></div>`;
   } else if (cfg.native) {
     const marks = document.querySelector('#fl-community-task p')?.textContent.trim() || '';
-    cond = `<p>到冒險地圖勘查 D1 大樓，記錄社區規模、管理方式與住戶組成，送出後由店長審核</p>${marks ? `<p class="v4-detail-note">${v4DetailEsc(marks)}</p>` : ''}
-      <button type="button" class="v4-detail-go" data-v4-go-map>前往地圖</button>`;
+    cond = `<p>到冒險地圖依序勘查四個社區（YES世貿、新世界、逸仙雅仕、翠亨雅舍），拼完 9 塊情報拼圖後送店長審核</p>${marks ? `<p class="v4-detail-note">${v4DetailEsc(marks)}</p>` : ''}
+      <button type="button" class="v4-detail-go" data-v4-go-map>前往地圖勘查</button>`;
   } else {
     cond = '<p>用文字回報你做了什麼、看到什麼，店長審核通過後完成</p>';
   }

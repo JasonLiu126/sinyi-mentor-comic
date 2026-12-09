@@ -392,6 +392,7 @@ window.addEventListener('DOMContentLoaded', () => {
     if (tabId === 'tab-map') {
       document.getElementById('tab-map')?.classList.remove('v4-exploring');
       v4RenderMap();
+      window.v4RenderMapSurveyCard?.();
       v4GoogleMap.load();
     }
     return result;

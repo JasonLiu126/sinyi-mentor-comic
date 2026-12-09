@@ -2069,6 +2069,32 @@ let isQuizCompleted = false;
       }
     };
 
+    // 12/9 PO：社區勘查範例改用「冒險地圖」上有爬資料的四個社區（2026-12-02 公開頁面快照，同 market-snapshot.js）。
+    // 舊的 b1～b3 留著給對練情境用，不再列入勘查任務。
+    const SURVEY_BUILDING_IDS = ['m1', 'm2', 'm3', 'm4'];
+    window.v4SurveyBuildingIds = SURVEY_BUILDING_IDS;
+    (() => {
+      const crawled = [
+        ['m1', 'YES世貿／世貿名紳', '松勤街1號', 111, 28, 14, '33.14 %', 'RC', '環泥建設', [[12, 77.09, '3房2廳2衛', 9588, 1], [11, 15.97, '1房1廳1衛', 2189], [5, 39.67, '1房2廳1衛', 4850, 1], [4, 16.04, '開放式格局', 2788]]],
+        ['m2', '新世界／松勤九號Villa', '松勤街9號', 213, 18, 19, '33.96 %', 'SC', '興富發建設', [[18, 40.63, '1房＋車位', 5288, 1], [17, 19.70, '2房', 3588], [16, 19.94, '1房＋車位', 2698], [14, 30.06, '2房', 4980], [11, 40.77, '2房＋車位', 5130], [5, 15.02, '1房', 2520]]],
+        ['m3', '逸仙雅仕', '光復南路525號', 257, 26, 13, '28.34 %', 'RC', '將作建設', [[6, 21.08, '開放式格局', 2600], [5, 30.04, '3房2廳1衛＋車位', 3180, 1], [2, 8.02, '1房1廳1衛', 1388, 1], [1, 45.42, '店面＋雙車位', 4280]]],
+        ['m4', '翠亨雅舍', '光復南路505號', 126, 37, 12, '22.77 %', 'RC', '東宜建設', [[10, 9.73, '1房1廳1衛', 1300], [8, 13.99, '1房1廳1衛', 1800, 1], [8, 14.32, '1房1廳1衛', 1738]]]
+      ];
+      const unit = l => (l[3] / l[1]).toFixed(1);
+      for (const [id, name, addr, units, age, floors, ratio, structure, builder, rows] of crawled) {
+        const prices = rows.map(l => +unit(l));
+        buildingDatabase[id] = {
+          id, name, type: '社區大樓', icon: '🏢', address: '台北市信義區' + addr,
+          summary: { age: age + ' 年', units: units + ' 戶', fee: '待勘查', ratio, floorsUp: floors + ' 層', floorsDown: '待勘查', structure, builder, management: '待勘查' },
+          trends: { avgPrice: (prices.reduce((a, b) => a + b, 0) / prices.length).toFixed(1) + ' 萬/坪（在售開價）', highPrice: Math.max(...prices) + ' 萬/坪', lowPrice: Math.min(...prices) + ' 萬/坪', historyTotal: '待勘查', historySinyi: '待勘查', sinyiShare: '待勘查', webOnSale: rows.length + ' 筆', sinyiOnSale: rows.filter(l => l[4]).length + ' 筆' },
+          specs: { area: '待勘查', zoning: '待勘查', parking: '待勘查', barrierFree: '待勘查', layouts: [...new Set(rows.map(l => l[2]))].join('、') },
+          listings: rows.map(l => l[4]
+            ? { status: 'green', statusName: '可售', colorClass: 'bg-emerald-100 text-emerald-800 border-emerald-400', title: `${l[0]}樓 ${l[2]}（信義在售）`, price: l[3].toLocaleString() + ' 萬', size: `${l[1]} 坪 ｜ 約 ${unit(l)} 萬/坪` }
+            : { status: 'yellow', statusName: '潛案', colorClass: 'bg-amber-100 text-amber-800 border-amber-400', title: `${l[0]}樓 ${l[2]}（市場在售）`, price: l[3].toLocaleString() + ' 萬', size: `${l[1]} 坪 ｜ 約 ${unit(l)} 萬/坪` })
+        };
+      }
+    })();
+
     let currentSelectedBuildingId = 'b1';
     let currentBuildingSubtab = 'summary';
 

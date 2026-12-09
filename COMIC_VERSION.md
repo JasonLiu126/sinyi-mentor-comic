@@ -261,3 +261,29 @@
 - `academy-comic.css` 新增載入卡樣式；快取字串改 `?v=rp7b`。
 - 已用 cap-f-review.mjs 驗證（評分中 gradeVisible=false、claimVisible=false；完成後 B 12/20、領取按鈕出現），UI Flow F15 拿掉紅條、重建 F 板。
 - 規格文件「APP 畫面結構」分頁同步更新文字、總覽圖與 A～F 六張流程圖。
+
+### 2026-12-09 冒險地圖加「社區勘查任務」卡（第一階段版）
+- PO 實際操作找不到社區勘查入口：地圖現在只有行情社區（YES世貿等），舊的 D1 大樓詳情與「查看勘查任務」按鈕被隱藏，勘查只能從日誌地圖任務卡進入。
+- PO 選擇：搜尋欄下方放「社區勘查任務」卡（`#v4-map-survey`，formal-local.js `v4RenderMapSurveyCard`）。有勘查任務才出現；顯示下一棟要勘查的社區與狀態（還沒開始／已填 n／9 項／待店長審核／店長退回，請補正／店長已核可，領取獎勵吧）＋已核可 n／3；按鈕開始勘查／繼續勘查／查看／補正資料／領取獎勵，都走原本的 openSurveyMission。進地圖與勘查頁重畫時更新。
+- 改動：formal-local.js、map-v4.js（進地圖時重畫卡片）、squad-theme.css；快取 formal-local sq27c、map-v4 sq27、squad-theme sq54。備份 backups/before-map-survey-card-2026-12-09/。
+- UI Flow：新增 cap-claim.mjs，補拍送審 → 店長核可 → 領取獎勵（系統任務 C15～C18：主城告示板與任務列「可領取獎勵」、日誌金框、寶箱、收下；社區勘查 D19～D24：地圖卡開始勘查、待審核、領取獎勵、鑑定通過開寶箱、升級動畫、任務卡收起）；D01～D06 重拍（有任務卡）。C、D 板重建，共 99 個畫面；總覽圖第 11 張換新。規格文件「APP 畫面結構」同步（4.2 地圖表格重寫、4.1 補「送審後怎麼領獎勵」）。
+- 只改第一階段版；完整版（canvas-comic-full）與 GitHub 都還沒同步。
+- 12/9 修正：PO 在 4324 仍看不到卡片。原因是卡片原本只在「勘查任務還沒完成」時顯示；任務已領完獎勵（或該路線沒有勘查任務）就整張收起，剩下沒勘查的大樓沒有入口。改成：還有沒核可的大樓、或有獎勵可領就顯示；三棟都核可且沒有可領獎勵才收起。快取 formal-local sq27d。驗證：把勘查任務標成已完成，卡片仍顯示「開始勘查」並能進勘查。
+
+### 2026-12-09 社區勘查範例改用地圖上爬到資料的四個社區（第一階段版）
+- PO 要求：勘查任務不用大器四方／松智金賞／莊敬傳家透天，改用冒險地圖上有爬資料的四個社區。
+- app.js 在 buildingDatabase 加 m1 YES世貿／世貿名紳、m2 新世界／松勤九號Villa、m3 逸仙雅仕、m4 翠亨雅舍（資料同 market-snapshot.js 12/2 快照：地址、戶數、屋齡、樓高、公設比、結構、建商、在售案源；管理費、地下樓層等沒爬到的寫「待勘查」）。`window.v4SurveyBuildingIds = ['m1'..'m4']`。
+- formal-local.js：勘查任務卡、openSurveyMission 改用這四個（已核可 n／4）；目標物件分頁註記改「12/2 公開頁面快照的在售案源」。
+- manager.js（後台）：M_BUILDINGS 加四個社區名稱，勘查進度只算這四個（M_SURVEY_IDS）。
+- b1～b3 保留給對練情境，不再列入勘查。舊存檔的 b1～b3 勘查紀錄不會算進新進度（進度從 0／4 開始）。
+- 快取：app.js m1209b、formal-local sq27f、manager p1209s4（admin.html）。備份 backups/before-survey-4communities-2026-12-09/。
+
+### 2026-12-09 日誌地圖任務改成先開詳細頁；UI Flow 補「店長退回」畫面（第一階段版）
+- PO：日誌的地圖任務卡不要直接跳社區勘查，要跟其他任務一樣先開任務詳情。journal-v4.js 卡片點擊一律 openTaskActionModal；formal-local.js 的 openTaskActionModal 包裝不再轉去勘查。詳情「完成條件」寫四個社區、已核可 n／4，按鈕「前往地圖勘查」。content-v4.js dev_m_01 說明改「到冒險地圖上的社區實地勘查」。主城任務列（handleHeroAction）與地圖卡仍直接進勘查。
+- 快取 journal-v4 m1209t、formal-local sq27h、content-v4 m1207bb。備份 backups/before-map-task-detail-2026-12-09/。
+- UI Flow：C07 改拍地圖任務詳情；新增 cap-return.mjs 拍退回補正：C19 主城告示板「任務被退回」、C20 日誌卡「退回補正」、C21 詳情紅字退回原因、C22 店長指派退回補正＋店長回饋、D25 地圖卡「店長退回，請補正」、D26 勘查頁待補正＋店長回饋。共 105 個畫面；C、D 板與規格文件同步。
+
+### 2026-12-09 社區勘查先隱藏；線上第一階段版紀錄獨立（第一階段版）
+- PO：社區勘查先隱藏（店長審核方式還要想）。task-verify-v4.js 加 `V4_HIDDEN_TASKS = {dev_m_01}`、`window.V4_HIDE_SURVEY = true`：任務庫不派、已派的也不算在任務庫，日誌／主城任務列／能力值都不會出現；formal-local.js 地圖勘查任務卡直接隱藏。程式都保留，要恢復把 V4_HIDDEN_TASKS 清空、V4_HIDE_SURVEY 改 false。快取 task-verify m1209h、formal-local sq27i。備份 backups/before-hide-survey-2026-12-09/。
+- UI Flow 拿掉勘查畫面：C07、C14、D07～D26、E08；cap-map-v2／cap-bc-v2／cap-claim／cap-return／cap-e-task 拿掉勘查段，重拍 A～F 有主城／日誌／地圖的畫面；C04 改用 C04-journal。共 82 個畫面。總覽圖地圖列只留冒險地圖。原本含勘查的 boards 設定備份在 docs/ui-flow/_inv/boards-with-survey-2026-12-09.mjs。規格文件同步。
+- PO：UIUX 開線上第一階段版會吃到原本紀錄、跳過適性測驗。原因：線上完整版（/sinyi-mentor-comic/）與第一階段版（/sinyi-mentor-comic/phase1/）同網域，localStorage 共用。新增 storage-scope.js（所有 html 最前面載入）：網址有 /phase1/ 時 localStorage 全部加前綴 `p1:`，第一階段版自己一份紀錄；網址加 `?reset=1` 會清掉這一版紀錄重新跑。本機 4324 不受影響（加 `?p1scope` 可在本機模擬）。紀錄仍存在各自瀏覽器，不同電腦本來就不共用。備份 backups/before-storage-scope-2026-12-09/。

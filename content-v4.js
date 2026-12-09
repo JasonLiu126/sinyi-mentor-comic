@@ -74,7 +74,7 @@ const v4cCareersText = list => (list && list.length) ? list.map(v4cCareerLabel).
 const v4cCareerMatch = (t, careerOf) => !t.careers || !t.careers.length || !careerOf || t.careers.some(code => { const [p, c] = code.split(':'); return careerOf(p) === c; });
 const v4cDefaults = () => JSON.parse(JSON.stringify(V4C_TASK_DEFAULTS));
 const V4C_BASE_DESC = {
-  dev_m_01: '到 D1 大樓實地勘查，記錄社區規模、管理方式與住戶組成，送店長審核。',
+  dev_m_01: '到冒險地圖上的社區實地勘查，記錄社區規模、管理方式與住戶組成，送店長審核。',
   dev_m_02: '實地走訪主力大樓周邊，辨識生活機能；日報表有拜訪社區管理員的行程即完成。',
   dev_m_03: '整理這個社區的觀察筆記，並寫下三個想請教店長或學長的問題。',
   dev_m_04: '和社區管理員建立關係，取得第一手的在售或搬遷訊息。',

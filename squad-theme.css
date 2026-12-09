@@ -1309,3 +1309,24 @@ body:has(#modal-change-route:not(.hidden)) #custom-toast { visibility: hidden; }
 /* 12/8 可領取的卡：「領取獎勵」按鈕跨三列、上下置中 */
 .v4-quest.is-approved { grid-template-areas: "route state" "title state" "meta state"; }
 .v4-quest.is-approved .v4-quest-claim { align-self: center; }
+
+/* 12/9 冒險地圖：社區勘查任務卡（搜尋欄下方） */
+#v4-map-survey {
+  display: flex; align-items: center; gap: 10px; padding: 10px 12px;
+  border: 3px solid var(--map-ink); border-radius: 12px; background: var(--map-paper);
+  box-shadow: 3px 4px var(--map-ink); color: var(--map-ink);
+}
+#v4-map-survey[hidden] { display: none; }
+#v4-map-survey > div { flex: 1; min-width: 0; display: grid; gap: 1px; }
+#v4-map-survey small { font-size: 13px; font-weight: 800; color: #5a4a2c; }
+#v4-map-survey b { font-size: 18px; font-weight: 900; line-height: 1.25; }
+#v4-map-survey > div > span { font-size: 14px; font-weight: 700; color: #314357; }
+.v4-map-survey-icon { font-size: 26px; }
+#v4-map-survey button {
+  flex: none; min-height: 44px; padding: 0 14px; border: 2px solid var(--map-ink); border-radius: 9px;
+  background: var(--map-gold); color: var(--map-ink); font-size: 15px; font-weight: 900; box-shadow: 2px 2px var(--map-ink);
+}
+#v4-map-survey button:active { transform: translate(2px, 2px); box-shadow: none; }
+#v4-map-survey.is-claim { background: #fff1be; border-color: #b07a00; }
+#v4-map-survey.is-claim > div > span { color: #8a5a00; }
+#v4-map-survey.is-back > div > span { color: #b3261e; }

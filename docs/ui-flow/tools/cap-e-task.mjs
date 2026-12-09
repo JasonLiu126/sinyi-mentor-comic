@@ -24,9 +24,5 @@ export default async app => {
   await app.tap('✕', `return [...document.querySelectorAll('#modal-task-action button')].find(b=>b.offsetWidth&&b.innerText.trim()==='✕')`); await app.wait(1000);
   await dump('after close');
   await app.shot('E07-back-handbook', '關掉任務詳情 → 回到能力值');
-  await app.js(`document.getElementById('hb2-bubble')?.scrollIntoView({block:'center'})`);
-  await app.tap('地圖任務', `return [...document.querySelectorAll('#hb2-bubble .hb2-task')].find(b=>b.offsetWidth&&/地圖任務/.test(b.innerText))`); await app.wait(1500);
-  await app.js(`document.querySelectorAll('*').forEach(e=>{if(e.scrollTop>0)e.scrollTop=0});scrollTo(0,0)`);
-  await dump('map task');
-  await app.shot('E08-task-map', '點地圖任務 → 社區勘查（左上角「← 能力值」）');
+  // 12/9：社區勘查先隱藏，這段拿掉（原本的在 _inv/boards-with-survey-2026-12-09.mjs 同日備份的腳本）
 };

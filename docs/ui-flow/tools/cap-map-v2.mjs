@@ -23,12 +23,5 @@ export default async app => {
   await app.click('Google 地圖設定', { sel: 'summary' });
   await app.js(`document.querySelector('#tab-map details[open]:last-of-type')?.scrollIntoView({block:'center'})`);
   await app.shot('D06-map-google-setting', 'Google 地圖設定（開發用，正式版不出現）');
-  // 勘查：從日誌進入
-  await app.tap('主城', `return document.getElementById('squad-back-home')`); await app.wait(1000);
-  await app.click('任務', { sel: '[data-city-action]' }); await app.wait(800);
-  await app.tap('地圖任務', `return [...document.querySelectorAll('#tab-tasks button')].find(b=>b.offsetWidth&&b.innerText.includes('社區勘查'))`);
-  await app.wait(1500);
-  await app.js(`document.getElementById('app-main-scroll').scrollTop=0;scrollTo(0,0)`);
-  await dump('survey');
-  await app.shot('D07-survey', '日誌地圖任務卡 → 社區勘查（情報拼圖）');
+  // 12/9：社區勘查先隱藏，這段拿掉（原本的在 _inv/boards-with-survey-2026-12-09.mjs 同日備份的腳本）
 };

@@ -14,7 +14,8 @@
   .community-pin.is-selected { background: #ffcb56; box-shadow: 0 0 0 2px #fff, 2px 3px #132440; }
 </style>
 <div id="map"></div>
-<script>
+<script src="./storage-scope.js?v=1"></script>
+  <script>
   (() => {
     const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
     const published = location.origin === 'https://jasonliu126.github.io' && location.pathname.startsWith('/sinyi-mentor-comic/');

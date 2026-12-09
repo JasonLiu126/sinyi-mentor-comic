@@ -39,7 +39,8 @@ const M_TIERS = V4C_TIERS;
 // 12/7：店長派發的經驗值用 PM 系統參數裡各難度的預設值（PO 核准後生效）
 const mTierExp = k => Number(mParams().tierExp?.[k]?.[0]) || M_TIERS[k]?.[1] || 0;
 const mTaskExp = t => Number(t.exp) || mTierExp(t.tier);
-const M_BUILDINGS = { b1: '大器四方', b2: '松智金賞', b3: '莊敬傳家透天' };
+const M_BUILDINGS = { b1: '大器四方', b2: '松智金賞', b3: '莊敬傳家透天', m1: 'YES世貿／世貿名紳', m2: '新世界／松勤九號Villa', m3: '逸仙雅仕', m4: '翠亨雅舍' };
+const M_SURVEY_IDS = ['m1', 'm2', 'm3', 'm4']; // 12/9：勘查任務改用地圖上有爬資料的四個社區
 const M_SURVEY_FIELDS = [['age', '屋齡'], ['units', '總戶數'], ['fee', '管理費'], ['ratio', '公設比'], ['floorsUp', '地上樓層'], ['floorsDown', '地下樓層'], ['type', '建築型態'], ['management', '物業管理'], ['observation', '現場觀察']];
 const M_ASSIGN_STATUS = { todo: '進行中', review: '待確認', done: '已完成', cancelled: '已取消', closed: '已結束', expired: '已失效' };
 const M_CATEGORIES = ['商圈經營', '客戶跟進', '專業學習', '其他任務'];
@@ -151,7 +152,7 @@ function mProfile(r) {
     ...r, level: Math.floor(exp / 60) + 1, exp,
     dev: r.live ? (quiz.appliedDev || quiz.dev || 'A') : seed.dev, sal: r.live ? (quiz.appliedSal || quiz.sal || 'E') : seed.sal,
     groups, routes,
-    approvedSurveys: r.live ? (mSurveys(r.id).records || []).filter(x => x.status === 'approved').length : seed.surveys,
+    approvedSurveys: r.live ? (mSurveys(r.id).records || []).filter(x => x.status === 'approved' && M_SURVEY_IDS.includes(x.building)).length : seed.surveys,
     party: r.live ? (mR(r.id, 'party', {})?.ids || []).length : seed.party
   };
 }
@@ -284,7 +285,7 @@ function mRookieView() {
           <div class="m-rcard-attn">${attn.length ? mAttnTags(attn) : '<span class="m-attn is-ok">進度正常</span>'}</div></div>
         <div class="m-hero-radar">${mRadar(all6, 220)}<small>綜合能力</small></div></section>
       ${mPanel('各路線已完成任務', `<div class="m-route-bars">${p.routes.map(r => `<div><span>${r.label}</span><em class="m-en">${r.done} 個</em></div>`).join('')}</div>`)}
-      ${(() => { const d1Total = Object.keys(M_BUILDINGS).length, d1Done = Math.min(d1Total, p.approvedSurveys || 0), pct = d1Total ? Math.round(d1Done / d1Total * 100) : 0; // 11/25：新人詳情顯示 D1 勘查進度
+      ${(() => { const d1Total = M_SURVEY_IDS.length, d1Done = Math.min(d1Total, p.approvedSurveys || 0), pct = d1Total ? Math.round(d1Done / d1Total * 100) : 0; // 11/25：新人詳情顯示 D1 勘查進度
         return mPanel('D1 勘查進度', `<div class="m-route-bars"><div><span>已核可</span><div class="m-bar"><i style="width:${pct}%"></i></div><em class="m-en">${d1Done}/${d1Total}（${pct}%）</em></div></div><p class="m-muted">${d1Total && d1Done >= d1Total ? '🗺️ D1 大樓全部核可，已解鎖整張地圖' : '🔒 D1 大樓全部核可後才解鎖整張地圖'}</p>`); })()}`;
   } else if (tab === 'skills') {
     body = `<div class="m-grid3">${p.groups.map(g => mPanel(`${g.label}（Lv${g.level}）`, `${mRadar(g.items, 200)}

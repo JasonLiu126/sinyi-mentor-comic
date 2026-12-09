@@ -106,9 +106,13 @@ function v4PoolOrder() {
   // 依 PM 設定的待派順序（三條路線輪流），只派上架、單次、符合新人類型的任務；下架只影響之後派入
   const order = typeof v4cPoolOrder === 'function' ? v4cPoolOrder(v4cPublished(), v4Career) : Object.keys(V4_TASK_VERIFY);
   const all = v4AllSlots();
-  return order.map(id => all.find(([, s]) => s.id === id)).filter(Boolean);
+  return order.filter(id => !V4_HIDDEN_TASKS.has(id)).map(id => all.find(([, s]) => s.id === id)).filter(Boolean);
 }
+// 12/9 PO：社區勘查（dev_m_01 地圖任務）先隱藏，等店長審核方式想好再開。改回 false 就恢復。
+const V4_HIDDEN_TASKS = new Set(['dev_m_01']);
+window.V4_HIDE_SURVEY = true;
 function v4InPool(id, state = v4VerifyLoad()) {
+  if (V4_HIDDEN_TASKS.has(id)) return false;
   const slot = v4AllSlots().find(([, s]) => s.id === id)?.[1];
   return !!slot && !!state.accepted[id] && !slot.isCompleted && state.reviews[id]?.status !== 'closed';
 }

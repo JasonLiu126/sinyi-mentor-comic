@@ -108,10 +108,11 @@ function communityField(field, values, canFill, metric) {
 }
 
 function renderCommunityPanel() {
+  window.v4RenderMapSurveyCard?.();
   const task = document.getElementById('fl-community-task');
   if (task) {
     task.hidden = formalActiveDevCode === 'A' && routeTasksData.dev.slots.some(slot => slot.type === 'navigate_map' && !slot.isCompleted);
-    task.querySelector('p').textContent = `已核可 ${localRecords.filter(row => row.status === 'approved').length}／3 個地標`;
+    task.querySelector('p').textContent = `已核可 ${localRecords.filter(row => row.status === 'approved' && window.v4SurveyBuildingIds.includes(row.building)).length}／${window.v4SurveyBuildingIds.length} 個社區`;
   }
   const panel = document.getElementById('community-survey');
   if (!panel) return;
@@ -213,12 +214,44 @@ function setupCommunityMap() {
     switchTab('tab-map');
     const claimable = routeTasksData.dev.slots.some(slot => slot.type === 'navigate_map' && !slot.isCompleted);
     const approved = claimable && localRecords.find(record => record.status === 'approved');
-    const next = approved?.building ?? Object.keys(buildingDatabase)
+    const next = approved?.building ?? window.v4SurveyBuildingIds
       .find(id => !localRecords.some(record => record.building === id && record.status === 'approved'));
     if (next) selectMapBuilding(next);
     target.click();
   }
   task.querySelector('button').onclick = openSurveyMission;
+  // 12/9 PO：地圖上找不到社區勘查入口 → 搜尋欄下方放「社區勘查任務」卡；有勘查任務才出現，點了進勘查
+  const mapCard = document.createElement('section');
+  mapCard.id = 'v4-map-survey';
+  mapCard.hidden = true;
+  document.getElementById('v4-map-search')?.after(mapCard);
+  mapCard.addEventListener('click', event => { if (event.target.closest('button')) openSurveyMission(); });
+  window.v4RenderMapSurveyCard = function () {
+    if (window.V4_HIDE_SURVEY) { mapCard.hidden = true; return; } // 12/9 PO：社區勘查先隱藏
+    // 12/9 修正：不再綁「勘查任務還沒完成」才顯示。任務領完獎勵或這條路線沒有勘查任務時，
+    // 還沒核可的大樓仍要有入口；三棟都核可、也沒有可領的獎勵才收起。
+    const mission = routeTasksData.dev.slots.find(slot => slot.type === 'navigate_map' && !slot.isCompleted);
+    const ids = window.v4SurveyBuildingIds;
+    const isApproved = id => localRecords.some(row => row.building === id && row.status === 'approved');
+    const approved = ids.filter(isApproved).length;
+    const approvedId = ids.find(isApproved);
+    const claim = !!mission && !!approvedId; // 跟勘查頁一樣：任務還沒領、有一棟核可就能領（openSurveyMission 會直接開那一棟）
+    const next = ids.find(id => !isApproved(id));
+    mapCard.hidden = !claim && !next;
+    if (mapCard.hidden) return;
+    const record = localRecords.find(row => row.building === next);
+    const draft = communityDrafts.get(next) ?? savedCommunityDrafts.get(next)?.fields;
+    const filled = draft ? Object.values(draft).filter(value => String(value).trim()).length : 0;
+    const [state, button, tone] = claim ? ['店長已核可，領取獎勵吧', '領取獎勵', 'is-claim']
+      : record?.status === 'pending' ? ['待店長審核', '查看', 'is-wait']
+      : record?.status === 'returned' ? ['店長退回，請補正', '補正資料', 'is-back']
+      : filled ? [`已填 ${filled}／9 項`, '繼續勘查', '']
+      : ['還沒開始', '開始勘查', ''];
+    mapCard.className = tone;
+    mapCard.innerHTML = `<span class="v4-map-survey-icon" aria-hidden="true">🧭</span>
+      <div><small>社區勘查任務</small><b>${managerEscape(buildingDatabase[claim ? approvedId : next].name)}</b><span>${claim ? state : state + `・已核可 ${approved}／${ids.length}`}</span></div>
+      <button type="button">${button} ›</button>`;
+  };
   document.getElementById('tasks-hero-card').after(task);
   const container = document.getElementById('building-subtab-content');
   const baseBuildingTab = switchBuildingSubtab;
@@ -227,7 +260,7 @@ function setupCommunityMap() {
     document.getElementById('b-detail-type').textContent = building.address;
     if (tab === 'listings') {
       baseBuildingTab('listings');
-      container.insertAdjacentHTML('afterbegin', '<p class="fl-note">以下為案源示範資料。</p>');
+      container.insertAdjacentHTML('afterbegin', `<p class="fl-note">${window.v4SurveyBuildingIds?.includes(building.id) ? '以下為 12/2 公開頁面快照的在售案源。' : '以下為案源示範資料。'}</p>`);
       return;
     }
     currentBuildingSubtab = tab;
@@ -261,8 +294,7 @@ function setupCommunityMap() {
   const taskAction = openTaskActionModal;
   openTaskActionModal = function(routeKey, id) {
     const slot = routeTasksData[routeKey]?.slots.find(item => item.id === id);
-    if (slot?.type === 'navigate_map' && !slot.isCompleted) openSurveyMission();
-    else taskAction(routeKey, id);
+    taskAction(routeKey, id); // 12/9 PO：地圖任務先開詳細頁，不再直接跳勘查
   };
   const mark = markCommunityTarget;
   markCommunityTarget = function() {
