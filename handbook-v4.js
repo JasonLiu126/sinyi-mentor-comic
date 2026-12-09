@@ -62,30 +62,59 @@ function v4RadarSVG(cat = 'all') {
     <polygon class="v4-radar-shape" points="${shape}"/>${labels}</svg>`;
 }
 
+// ===== 2026-12-09 漫畫風改版：角色卡貼紙＋單一分類切換＋兩欄圓環技能卡＋點選才顯示說明 =====
+const V4_HB_LANES = {
+  all: { label: '綜合' },
+  hard: { label: '專業' },
+  dev: { label: '開發' },
+  sal: { label: '銷售' }
+};
+let v4HbPick = {}; // 各分類目前選取的技能 key
+
+function v4HbIcon(kind) {
+  const s = 'stroke="#132440" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"';
+  if (kind === 'star') return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.6l-5.4 2.9 1.1-6.1-4.5-4.2 6.1-.8z" fill="#FFD13B" ${s}/></svg>`;
+  if (kind === 'party') return `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.4 15.2c1-.9 2.2-1.4 3.6-1.4 2.6 0 4.6 1.8 5.2 5.2h-6.7" fill="#F7A98B" ${s}/><circle cx="16" cy="9.5" r="3.1" fill="#F7A98B" ${s}/><path d="M2.6 20c.6-3.9 3-5.9 5.9-5.9s5.3 2 5.9 5.9z" fill="#8FC1FF" ${s}/><circle cx="8.5" cy="8.5" r="3.6" fill="#8FC1FF" ${s}/></svg>`;
+  return '';
+}
+
+function v4RingSVG(ratio, text) {
+  const c = 2 * Math.PI * 25;
+  const on = Math.max(0, Math.min(1, ratio)) * c;
+  return `<svg class="hb2-ring" viewBox="0 0 64 64" aria-hidden="true">
+    <circle cx="32" cy="32" r="25" class="hb2-ring-bg"/>
+    <circle cx="32" cy="32" r="25" class="hb2-ring-on" stroke-dasharray="${on.toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 32 32)"/>
+    <text x="32" y="28" text-anchor="middle" class="hb2-ring-lv">Lv</text><text x="32" y="44" text-anchor="middle" class="hb2-ring-num">${text}</text></svg>`;
+}
+
 function v4BuildHandbook() {
   const tab = document.getElementById('tab-handbook');
   if (!tab || document.getElementById('v4-hero-card')) return;
+  tab.classList.add('hb2');
   tab.firstElementChild?.classList.add('v4-old-hb-summary');
   const hero = document.createElement('section');
   hero.id = 'v4-hero-card';
-  hero.className = 'v4-hero-card v4-frame';
-  const gear = document.createElement('div');
-  gear.id = 'v4-gear';
-  gear.className = 'v4-gear';
-  tab.prepend(hero, gear);
+  hero.className = 'hb2-hero';
+  const sw = document.createElement('div');
+  sw.id = 'hb2-switch';
+  sw.className = 'hb2-switch';
+  sw.setAttribute('role', 'tablist');
+  sw.setAttribute('aria-label', '能力分類');
+  tab.prepend(hero, sw);
   const tabs = document.getElementById('hb-btn-hard')?.parentElement;
-  if (tabs) tabs.id = 'v4-hb-tabs';
-  const labels = { hard: '專業天賦', dev: '開發天賦', sal: '銷售天賦' };
-  for (const [k, v] of Object.entries(labels)) {
-    const b = document.getElementById('hb-btn-' + k);
-    if (!b) continue;
-    b.textContent = v;
-    // 點下方天賦分頁時，上方雷達也切到同一分類
-    b.addEventListener('click', () => { v4RadarCat = k; v4RenderHandbook(); });
-  }
-  const tree = document.createElement('section');
-  tree.id = 'v4-talent-tree';
-  document.getElementById('handbook-items-list')?.before(tree);
+  if (tabs) { tabs.id = 'v4-hb-tabs'; tabs.hidden = true; }
+  const bubble = document.createElement('div');
+  bubble.id = 'hb2-bubble';
+  bubble.className = 'hb2-bubble';
+  bubble.setAttribute('aria-live', 'polite');
+  document.getElementById('handbook-items-list')?.after(bubble);
+}
+
+function v4HbGroupStat(cat) {
+  const group = V4_HB_GROUP[cat];
+  const items = v4Safe(() => handbookDatabase[group].items, []);
+  const total = items.reduce((s, i) => s + i.score, 0);
+  return { items, total, lv: calculateLevelFromScore(total), ratio: (total % 50) / 50 };
 }
 
 function v4RenderHandbook() {
@@ -94,68 +123,151 @@ function v4RenderHandbook() {
   const code = v4DevCode();
   const cls = v4ClassOf(code);
   const player = v4Player();
-  const lv = { hard: v4GroupLevel('hard_know'), dev: v4GroupLevel('soft_dev'), sal: v4GroupLevel('soft_sal') };
-  hero.innerHTML = `<div class="v4-hero-rays" aria-hidden="true"></div>
-    <img class="v4-hero-art" src="${v4ClassArt(code)}" alt="${cls.name}">
-    <span class="v4-hero-name v4-serif">Lv.${player.level}・夥伴 ${cls.name}（${cls.role}）</span>
-    ${v4RadarSVG(v4RadarCat)}
-    <div class="v4-hero-levels" role="group" aria-label="切換雷達：綜合、專業、開發、銷售">
-      <button type="button" class="is-all" aria-pressed="${v4RadarCat === 'all'}" onclick="v4SetRadar('all')"><b class="v4-serif">綜合</b><span>能力</span></button>
-      <button type="button" class="is-hard" aria-pressed="${v4RadarCat === 'hard'}" onclick="v4SetRadar('hard')"><b class="v4-serif">Lv${lv.hard}</b><span>專業</span></button>
-      <button type="button" class="is-dev" aria-pressed="${v4RadarCat === 'dev'}" onclick="v4SetRadar('dev')"><b class="v4-serif">Lv${lv.dev}</b><span>開發</span></button>
-      <button type="button" class="is-sal" aria-pressed="${v4RadarCat === 'sal'}" onclick="v4SetRadar('sal')"><b class="v4-serif">Lv${lv.sal}</b><span>銷售</span></button>
-    </div>`;
-  const partyCount = v4Safe(() => v4PartyGet().length, 0);
-  const title = player.level >= 10 ? '王牌' : player.level >= 5 ? '新銳' : '新星';
-  document.getElementById('v4-gear').innerHTML = `
-    <div class="v4-gear-slot"><span aria-hidden="true">🛡</span><b>${V4_OUTFITS[code] || '冒險披風'}</b></div>
-    <div class="v4-gear-slot"><span aria-hidden="true">👑</span><b>稱號：${title}</b></div>
-    <div class="v4-gear-slot"><span aria-hidden="true">👥</span><b>夥伴 ×${partyCount}</b></div>
-    <div class="v4-gear-slot is-locked"><span aria-hidden="true">🔒</span><b>Lv.5 解鎖</b></div>`;
+  hero.dataset.lane = v4RadarCat;
+  hero.innerHTML = `<div class="hb2-burst" aria-hidden="true"></div>
+    <img class="hb2-art" src="${v4ClassArt(code)}" alt="${cls.name}">
+    <div class="hb2-id"><span class="hb2-lv" aria-label="等級 ${player.level}"><small>Lv</small>${player.level}</span>
+      <span class="hb2-name"><b>${cls.name}</b><small>${cls.role}</small></span></div>
+    <div class="hb2-radar">${v4RadarSVG(v4RadarCat)}</div>`;
+  document.getElementById('hb2-switch').innerHTML = Object.entries(V4_HB_LANES).map(([k, v]) => {
+    const on = v4RadarCat === k;
+    const lv = k === 'all' ? '<small>全部</small>' : `<small>Lv${v4HbGroupStat(k).lv}</small>`;
+    return `<button type="button" role="tab" class="is-${k}" aria-selected="${on}" onclick="v4SetRadar('${k}')"><b>${v.label}</b>${lv}</button>`;
+  }).join('');
+  v4RenderTalents(v4RadarCat, true);
 }
 
-// 切換雷達分類；選專業／開發／銷售時，下方天賦分頁也一起切過去
+// 切換分類：雷達、切換列、下方內容一起變
 function v4SetRadar(cat) {
   v4RadarCat = cat;
+  if (cat !== 'all') v4HandbookTab = cat;
   v4RenderHandbook();
-  if (cat !== 'all' && typeof switchHandbookTab === 'function') switchHandbookTab(cat);
 }
 
-// 天賦樹：第一個技能為根，其餘為分支；有分數的節點亮起並與根連線
-function v4RenderTalents(cat) {
-  v4HandbookTab = cat;
-  ['hard', 'dev', 'sal'].forEach(k => document.getElementById('hb-btn-' + k)?.setAttribute('aria-pressed', String(k === cat)));
-  const groupKey = V4_HB_GROUP[cat];
-  const items = v4Safe(() => handbookDatabase[groupKey].items, []);
-  const tree = document.getElementById('v4-talent-tree');
-  const list = document.getElementById('handbook-items-list');
-  if (!tree || !list) return;
+function v4HbPickSkill(cat, key) {
+  v4HbPick[cat] = key;
+  v4RenderTalents(cat, true);
+}
 
-  if (cat === 'hard') {
-    tree.innerHTML = '';
-    tree.hidden = true;
-  } else {
-    tree.hidden = false;
-    const [root, ...branches] = items;
-    const lit = item => item && item.score > 0;
-    const node = (item, x, y) => `<div class="v4-node ${lit(item) ? 'is-lit' : ''}" style="left:${x}%;top:${y}%">
-        <span class="v4-diamond v4-serif">${lit(item) ? 'Lv' + calculateLevelFromScore(item.score) : '0'}</span><b>${v4Esc(item.name)}</b></div>`;
-    const xs = branches.map((_, i) => branches.length === 1 ? 50 : 14 + i * (72 / (branches.length - 1)));
-    const lines = branches.map((b, i) => `<line x1="50" y1="24" x2="${xs[i]}" y2="70" class="${lit(root) && lit(b) ? 'is-lit' : ''}"/>`).join('');
-    tree.innerHTML = `<div class="v4-section-head"><h3 class="v4-serif">${cat === 'dev' ? '開發' : '銷售'}天賦樹</h3><span>點亮更多技能</span></div>
-      <div class="v4-tree v4-frame"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${lines}</svg>
-      ${root ? node(root, 50, 24) : ''}${branches.map((b, i) => node(b, xs[i], 70)).join('')}</div>`;
+function v4RenderTalents(cat, fromHero) {
+  if (!fromHero) { v4SetRadar(cat); return; }
+  const list = document.getElementById('handbook-items-list');
+  const bubble = document.getElementById('hb2-bubble');
+  if (!list || !bubble) return;
+  list.className = 'hb2-list';
+  list.dataset.lane = cat;
+  bubble.dataset.lane = cat;
+
+  if (cat === 'all') {
+    list.classList.add('is-groups');
+    list.innerHTML = ['hard', 'dev', 'sal'].map(k => {
+      const st = v4HbGroupStat(k);
+      return `<button type="button" class="hb2-tile" data-lane="${k}" onclick="v4SetRadar('${k}')">
+        ${v4RingSVG(st.ratio, st.lv)}<b>${V4_HB_LANES[k].label}</b><span>${st.items.length} 項技能</span></button>`;
+    }).join('');
+    bubble.innerHTML = '<p>點一個分類，看每項技能練到哪了</p>';
+    return;
   }
 
+  const { items } = v4HbGroupStat(cat);
+  const top = items.reduce((a, b) => (!a || b.score > a.score ? b : a), null);
+  const pickKey = items.some(i => i.key === v4HbPick[cat]) ? v4HbPick[cat] : top?.key;
   list.innerHTML = items.map(item => {
-    const level = calculateLevelFromScore(item.score);
-    const cap = level * 50;
-    const pct = Math.min(100, Math.round(((item.score % 50) / 50) * 100));
-    return `<div class="v4-skill"><span class="v4-diamond v4-serif">Lv${level}</span>
-      <div class="v4-skill-body"><div><b class="v4-serif">${v4Esc(item.name)}</b><span class="v4-en">${item.score}/${cap}</span></div>
-      <div class="v4-expbar"><i style="width:${pct}%"></i></div><p>${v4Esc(item.desc)}</p></div></div>`;
+    const lv = calculateLevelFromScore(item.score);
+    const on = item.key === pickKey;
+    return `<button type="button" class="hb2-tile${item.score > 0 ? '' : ' is-zero'}" aria-pressed="${on}" onclick="v4HbPickSkill('${cat}','${item.key}')">
+      ${v4RingSVG((item.score % 50) / 50, lv)}<b>${v4Esc(V4_RADAR_SHORT[item.key] || item.name)}</b><span>${item.score % 50}/50</span></button>`;
   }).join('');
+  const pick = items.find(i => i.key === pickKey);
+  if (!pick) { bubble.innerHTML = ''; return; }
+  const need = 50 - (pick.score % 50);
+  bubble.innerHTML = `<b>${v4Esc(pick.name)}</b><p>${v4Esc(pick.desc)}</p>
+    <span class="hb2-need">再 ${need} EXP 升 Lv${calculateLevelFromScore(pick.score) + 1}</span>${v4HbTasksHtml(pick.key)}`;
 }
+
+
+// ===== 12/9：說明框列出「現在可以練這項能力的任務」，點了直接跳到任務 =====
+// 系統任務（進行中的任務池）與店長指派任務一起列；依能力比例估算這項能力可得的 EXP
+const V4_HB_TASK_STATE = { approved: '可領獎', claim: '可領獎', map: '地圖任務', waiting: '日報表判定', pending: '審核中', review: '審核中', returned: '退回補正' };
+function v4HbTasksFor(skillKey) {
+  const rows = [];
+  v4Safe(() => v4QuestItems(), []).forEach(({ rk, slot, status }) => {
+    const ab = (V4_TASK_VERIFY[slot.id]?.abilities || []).find(([, k]) => k === skillKey);
+    if (!ab) return;
+    rows.push({ kind: 'sys', id: slot.id, rk, status, title: slot.title, exp: Math.round((slot.rewardExp || 20) * ab[2]) });
+  });
+  const st = v4Safe(() => v4AssignLoad(), null);
+  (st?.tasks || []).filter(t => t.member === st.active).forEach(t => {
+    const claim = t.status === 'done' && !t.rewarded;
+    if (!claim && t.status !== 'todo' && t.status !== 'review') return;
+    const ab = (t.abilities || []).find(([, k]) => k === skillKey);
+    if (!ab) return;
+    const exp = Number(t.exp) || v4Safe(() => V4_TIER_EXP[t.tier], 20) || 20;
+    const status = claim ? 'claim' : t.status === 'todo' && t.feedback ? 'returned' : t.status;
+    rows.push({ kind: 'asg', id: t.id, status, title: t.title, exp: Math.round(exp * ab[2]) });
+  });
+  const rank = s => (s === 'approved' || s === 'claim' ? 0 : s === 'returned' ? 1 : s === 'pending' || s === 'review' || s === 'waiting' ? 3 : 2);
+  return rows.sort((a, b) => rank(a.status) - rank(b.status) || b.exp - a.exp);
+}
+function v4HbTasksHtml(skillKey) {
+  const rows = v4HbTasksFor(skillKey);
+  if (!rows.length) return '<div class="hb2-tasks is-empty">目前沒有能練這項的任務，完成手上的任務後會補上新任務。</div>';
+  return `<div class="hb2-tasks"><h4>可以練這項的任務</h4>${rows.map(r => `
+    <button type="button" class="hb2-task is-${r.status}" onclick="v4HbGoTask('${r.kind}','${v4Esc(r.id)}','${r.rk || ''}','${r.status}')">
+      <span class="hb2-task-src">${r.kind === 'asg' ? '店長指派' : '系統任務'}</span>
+      <b>${v4Esc(r.title)}</b>
+      <span class="hb2-task-meta">${V4_HB_TASK_STATE[r.status] ? `<i>${V4_HB_TASK_STATE[r.status]}</i>` : ''}+${r.exp} EXP</span>
+    </button>`).join('')}</div>`;
+}
+// 跳到任務：系統任務照任務列表的點擊行為（可領獎→領取、地圖任務→地圖、其他→任務詳情）；店長指派→切到店長指派分頁並捲到那張卡
+function v4HbGoTask(kind, id, rk, status) {
+  if (kind === 'sys') {
+    if (status === 'approved' && typeof v4ClaimTask === 'function') { v4ClaimTask(rk, id); v4RenderHandbook(); return; }
+    if (status === 'map') { v4Safe(() => switchRoute(rk), null); handleHeroAction(rk); return; }
+    openTaskActionModal(rk, id); // 詳情開在能力值頁上，關掉就回到這裡
+    return;
+  }
+  if (status === 'claim' && typeof v4ClaimAssigned === 'function') { v4ClaimAssigned(id); v4RenderHandbook(); return; }
+  if (typeof v4JournalOpen === 'function') v4JournalOpen('assigned'); else switchTab('tab-tasks');
+  v4HbSetReturn(true);
+  const st = v4Safe(() => v4AssignLoad(), null);
+  const title = st?.tasks.find(t => t.id === id)?.title;
+  setTimeout(() => {
+    const card = document.querySelector(`#mt-member-list .mt-card[data-id="${CSS.escape(id)}"]`)
+      || [...document.querySelectorAll('#mt-member-list .mt-card')].find(c => c.querySelector('h4')?.textContent.trim() === title);
+    if (!card) return;
+    card.closest('details')?.setAttribute('open', ''); card.querySelector('details')?.setAttribute('open', ''); // 順手展開回報欄
+    card.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    card.classList.remove('hb2-flash'); void card.offsetWidth; card.classList.add('hb2-flash');
+  }, 120);
+}
+
+
+// 12/9：從能力值跳任務後，「返回」要回到能力值
+// - 系統任務：詳情直接開在能力值頁上，關掉就回到原畫面（並刷新進度與任務清單）
+// - 店長指派：切到任務頁後，左上返回鍵暫時改成「← 能力值」，按了回能力值
+let v4HbReturn = false;
+function v4HbSetReturn(on) {
+  v4HbReturn = on;
+  const btn = document.getElementById('squad-back-home');
+  if (!btn) return;
+  btn.innerHTML = `<span aria-hidden="true">←</span> ${on ? '能力值' : '主城'}`;
+  btn.setAttribute('aria-label', on ? '返回能力值' : '返回主城');
+}
+document.addEventListener('click', event => {
+  if (!v4HbReturn || !event.target.closest('#squad-back-home')) return;
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  switchTab('tab-handbook');
+}, true);
+(function v4HbWatchTaskModal() {
+  const modal = document.getElementById('modal-task-action');
+  if (!modal) return;
+  new MutationObserver(() => {
+    const handbookOpen = !document.getElementById('tab-handbook')?.classList.contains('hidden');
+    if (modal.classList.contains('hidden') && handbookOpen) v4RenderHandbook();
+  }).observe(modal, { attributes: true, attributeFilter: ['class'] });
+})();
 
 v4BuildHandbook();
 
@@ -169,15 +281,15 @@ window.addEventListener('DOMContentLoaded', () => {
   const originalTab = switchHandbookTab;
   switchHandbookTab = function (cat, ...rest) {
     const result = originalTab.call(this, cat, ...rest);
-    v4RenderTalents(cat);
+    v4SetRadar(cat);
     return result;
   };
   const originalSwitchTab = switchTab;
   switchTab = function (tabId, ...rest) {
     const result = originalSwitchTab.call(this, tabId, ...rest);
-    if (tabId === 'tab-handbook') { v4RenderHandbook(); v4RenderTalents(v4HandbookTab); }
+    if (tabId !== 'tab-tasks') v4HbSetReturn(false);
+    if (tabId === 'tab-handbook') v4RenderHandbook();
     return result;
   };
   v4RenderHandbook();
-  v4RenderTalents('hard');
 });

@@ -1,0 +1,441 @@
+/* =========================================================
+   AI 對練設定頁漫畫風改版（2026-12-09）
+   - 對戰卡：米白網點底、斜切雙色、我方立繪 vs 對手剪影、VS 爆炸字
+   - 設定：5 個步驟、大顆按鈕選擇（取代原本的下拉選單與小標籤）
+   ========================================================= */
+#rp-setup-screen.v4-rp-setup {
+  --rp-ink: #132440; --rp-paper: #fff7dd; --rp-gold: #ffd13b; --rp-red: #e8533f; --rp-blue: #4f8cf0;
+  display: flex; flex-direction: column; gap: 14px;
+}
+#rp-setup-screen.v4-rp-setup > * + * { margin-top: 0 !important; }
+/* 原本的設定欄位一律藏起來（仍當狀態來源），只顯示新版 */
+#rp-setup-screen.v4-rp-setup > :not(#v4-vs):not(#v4-rp-config):not(.v4-start-battle),
+#rp-setup-screen.v4-show-settings > :not(#v4-vs):not(#v4-rp-config):not(.v4-start-battle) { display: none !important; }
+#v4-rp-config[hidden] { display: none !important; }
+
+/* ---------- 對戰卡 ---------- */
+#v4-vs { display: flex; flex-direction: column; gap: 0; }
+.rpv-arena {
+  position: relative; height: 270px; overflow: hidden; border-radius: 18px 18px 0 0;
+  border: 3px solid var(--rp-ink); border-bottom: 0;
+  background:
+    linear-gradient(112deg, transparent 0 54%, var(--rp-ink) 54% 55.2%, transparent 55.2%),
+    radial-gradient(circle, rgba(19,36,64,.16) 1.3px, transparent 1.7px) 0 0 / 9px 9px,
+    linear-gradient(112deg, #cfe2ff 0 54.6%, #ffd0c2 54.6%);
+}
+.rpv-arena::before {
+  content: ""; position: absolute; inset: 0; opacity: .5;
+  background: repeating-conic-gradient(from 0deg at 54% 58%, rgba(255,255,255,.9) 0 5deg, transparent 5deg 13deg);
+}
+.rpv-goal {
+  position: absolute; left: 50%; top: 10px; transform: translateX(-50%) rotate(-1.5deg); z-index: 4; max-width: 88%;
+  display: flex; align-items: center; gap: 8px; padding: 5px 14px; border-radius: 999px; white-space: nowrap;
+  background: var(--rp-ink); color: #fff; box-shadow: 2px 3px 0 rgba(19,36,64,.35);
+}
+.rpv-goal small { font-size: 11px; font-weight: 900; color: var(--rp-gold); }
+.rpv-goal b { font-size: 14px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; }
+.rpv-me {
+  position: absolute; left: -6px; bottom: -4px; height: 84%; max-width: 50%; object-fit: contain; object-position: bottom; z-index: 2;
+  filter: drop-shadow(3px 3px 0 rgba(19,36,64,.35)); animation: rpv-in-l .5s ease both;
+}
+.rpv-foe { position: absolute; right: 4%; bottom: -2px; width: 40%; height: 76%; z-index: 2; animation: rpv-in-r .5s ease both; }
+.rpv-foe svg { width: 100%; height: 100%; fill: var(--rp-ink); stroke: #fff; stroke-width: 2.5; paint-order: stroke; }
+.rpv-foe span {
+  position: absolute; left: 50%; top: 13%; transform: translateX(-50%); font-size: 34px; font-weight: 900; color: var(--rp-gold);
+  animation: rpv-q 1.6s ease-in-out infinite;
+}
+.rpv-mark {
+  position: absolute; left: 53%; top: 55%; transform: translate(-50%, -50%) rotate(-10deg); z-index: 3;
+  font: italic 900 58px/1 var(--v4-font-serif, serif); color: var(--rp-gold); letter-spacing: -2px;
+  -webkit-text-stroke: 3px var(--rp-ink); paint-order: stroke fill; text-shadow: 4px 4px 0 var(--rp-ink);
+  animation: rpv-pop .5s .3s cubic-bezier(.3,1.6,.5,1) both;
+}
+@keyframes rpv-in-l { from { transform: translateX(-30px); opacity: 0; } }
+@keyframes rpv-in-r { from { transform: translateX(30px); opacity: 0; } }
+@keyframes rpv-pop { from { transform: translate(-50%, -50%) rotate(-10deg) scale(.2); opacity: 0; } }
+@keyframes rpv-q { 50% { transform: translateX(-50%) translateY(-4px) rotate(8deg); } }
+
+.rpv-card {
+  position: relative; padding: 12px 14px 12px; border-radius: 0 0 18px 18px;
+  background: var(--rp-paper); color: var(--rp-ink); border: 3px solid var(--rp-ink); box-shadow: 5px 5px 0 var(--rp-ink);
+  display: flex; flex-direction: column; gap: 6px;
+}
+.rpv-name { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rpv-name b { font-size: 19px; font-weight: 900; }
+.rpv-stars { color: #f2a10f; font-size: 15px; letter-spacing: 1px; -webkit-text-stroke: .6px var(--rp-ink); }
+.rpv-stars i { font-style: normal; color: #d9d3bd; }
+.rpv-case { font-size: 13px; font-weight: 900; color: var(--rp-red); }
+.rpv-tags { display: flex; flex-wrap: wrap; gap: 6px; }
+.rpv-tags em { font-style: normal; font-size: 12px; font-weight: 900; padding: 2px 9px; border-radius: 999px; background: #fff; border: 2px solid var(--rp-ink); }
+.rpv-swap {
+  align-self: stretch; margin-top: 4px; padding: 8px 0; border-radius: 12px; font-size: 14px; font-weight: 900;
+  color: var(--rp-ink); background: #fff; border: 2.5px dashed var(--rp-ink);
+}
+.rpv-swap[aria-expanded="true"] { border-style: solid; background: #e9e2c8; }
+
+/* ---------- 出陣按鈕 ---------- */
+#rp-setup-screen.v4-rp-setup .v4-start-battle {
+  height: 58px; border-radius: 16px !important; border: 3px solid var(--rp-ink) !important; box-shadow: 5px 5px 0 var(--rp-ink) !important;
+  background: linear-gradient(180deg, #ff7a5c, var(--rp-red)) !important; color: #fff !important;
+  font-size: 20px !important; font-weight: 900 !important; letter-spacing: 2px; text-shadow: 2px 2px 0 var(--rp-ink);
+}
+#rp-setup-screen.v4-rp-setup .v4-start-battle:active { transform: translate(3px, 3px); box-shadow: 2px 2px 0 var(--rp-ink) !important; }
+
+/* ---------- 設定步驟 ---------- */
+#v4-rp-config { display: flex; flex-direction: column; gap: 12px; }
+.rpc-step {
+  padding: 12px; border-radius: 16px; background: var(--rp-paper); color: var(--rp-ink);
+  border: 3px solid var(--rp-ink); box-shadow: 4px 4px 0 var(--rp-ink);
+}
+.rpc-step h4 { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; font-size: 16px; font-weight: 900; }
+.rpc-step h4 > b {
+  display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 50%;
+  background: var(--rp-gold); border: 2.5px solid var(--rp-ink); font-size: 14px;
+}
+.rpc-step h4 > span { margin-left: auto; font-size: 12px; font-weight: 900; color: rgba(19,36,64,.65); }
+.rpc-step h4 > span b { color: #1b8a6b; font-size: 14px; }
+.rpc-step h4 > span b.is-low { color: var(--rp-red); }
+
+.rpc-foes { display: flex; gap: 8px; overflow-x: auto; padding: 2px 4px 6px 2px; scroll-snap-type: x mandatory; scrollbar-width: none; }
+.rpc-foes::-webkit-scrollbar { display: none; }
+.rpc-foe {
+  flex: 0 0 62%; scroll-snap-align: start; display: flex; flex-direction: column; gap: 3px; text-align: left; padding: 10px 12px; border-radius: 14px;
+  background: #fff; color: var(--rp-ink); border: 2.5px solid var(--rp-ink); box-shadow: 3px 3px 0 var(--rp-ink);
+}
+.rpc-foe b { font-size: 15px; font-weight: 900; }
+.rpc-foe span { font-size: 12px; font-weight: 700; color: rgba(19,36,64,.7); }
+.rpc-foe[aria-pressed="true"] { background: var(--rp-gold); }
+.rpc-foe[aria-pressed="true"] span { color: var(--rp-ink); }
+
+.rpc-group + .rpc-group { margin-top: 10px; }
+.rpc-group small { display: block; margin-bottom: 5px; font-size: 12px; font-weight: 900; color: rgba(19,36,64,.6); }
+.rpc-chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.rpc-chip {
+  display: inline-flex; align-items: center; gap: 4px; padding: 6px 12px; border-radius: 999px;
+  font-size: 13px; font-weight: 900; line-height: 1.2; color: var(--rp-ink); background: #fff; border: 2px solid var(--rp-ink);
+  box-shadow: 2px 2px 0 var(--rp-ink); transition: transform .1s, box-shadow .1s;
+}
+.rpc-chip i { font-style: normal; font-size: 12px; }
+.rpc-chip[aria-pressed="true"] { background: var(--rp-ink); color: #fff; box-shadow: 2px 2px 0 var(--rp-gold); }
+.rpc-chip:active { transform: translate(2px, 2px); box-shadow: 0 0 0 var(--rp-ink); }
+.rpc-chip.is-add { /* 12/9：自訂跟一般選項同規格（實線、陰影、字色） */ }
+.rpc-add { display: inline-flex; gap: 6px; align-items: center; }
+.rpc-add input, .rpc-input {
+  padding: 6px 10px; border-radius: 10px; border: 2px solid var(--rp-ink); background: #fff; color: var(--rp-ink); font-size: 14px; font-weight: 700;
+}
+.rpc-add input { width: 150px; }
+.rpc-add button { padding: 6px 12px; border-radius: 10px; background: var(--rp-ink); color: #fff; font-size: 13px; font-weight: 900; }
+.rpc-input { display: block; width: 100%; margin-top: 10px; }
+.rpc-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.rpc-seg button {
+  padding: 9px 0; border-radius: 12px; font-size: 14px; font-weight: 900; color: var(--rp-ink); background: #fff;
+  border: 2.5px solid var(--rp-ink); box-shadow: 2px 2px 0 var(--rp-ink);
+}
+.rpc-seg button[aria-pressed="true"] { background: var(--rp-gold); }
+
+@media (prefers-reduced-motion: reduce) {
+  .rpv-me, .rpv-foe, .rpv-mark, .rpv-foe span { animation: none; }
+}
+
+/* 舊版設定外框（theme-v4）不要套在新版設定上 */
+#rp-setup-screen.v4-rp-setup.v4-show-settings > #v4-rp-config#v4-rp-config { background: none !important; border: 0 !important; padding: 0 !important; border-radius: 0; }
+.rpv-stars small { margin-right: 4px; font-size: 11px; font-weight: 900; color: rgba(19,36,64,.6); -webkit-text-stroke: 0; letter-spacing: 0; vertical-align: 1px; }
+
+/* 對練開始後設定頁要真的藏起來（上面 display:flex 會蓋掉 Tailwind 的 hidden） */
+#rp-setup-screen.v4-rp-setup.hidden { display: none !important; }
+
+/* =========================================================
+   對練中畫面（12/9 漫畫風）
+   ========================================================= */
+#rp-chat-screen.v4-rp-chat.v4-rp-chat {
+  --rp-ink: #132440; --rp-paper: #fff7dd; --rp-gold: #ffd13b; --rp-red: #e8533f;
+  height: 600px; background: var(--rp-paper) !important; color: var(--rp-ink);
+  border: 3px solid var(--rp-ink) !important; border-radius: 18px !important; box-shadow: 5px 5px 0 var(--rp-ink) !important;
+}
+/* 頂欄：對手資訊＋倒數（信任度改看下面的心防條） */
+#rp-chat-screen.v4-rp-chat > div:first-child { background: var(--rp-ink) !important; border: 0 !important; padding: 10px 12px !important; }
+#rp-chat-avatar { width: 38px; height: 38px; flex: none; display: block; }
+#rp-chat-avatar svg { width: 100%; height: 100%; border-radius: 50%; border: 2px solid #fff; }
+#rp-chat-name { font-size: 15px !important; }
+#rp-chat-goal-pill { font-size: 11px !important; padding: 1px 8px !important; border-radius: 999px !important; background: var(--rp-gold) !important; color: var(--rp-ink) !important; }
+#rp-chat-subtags { font-size: 11px !important; color: #c9d4ea !important; margin-top: 2px; }
+#rp-chat-screen.v4-rp-chat > div:first-child > .text-right > :not(#rp-timer-text) { display: none !important; }
+#rp-timer-text { font-family: inherit !important; font-size: 14px !important; font-weight: 900; color: var(--rp-ink) !important; background: var(--rp-gold); padding: 3px 9px; border-radius: 999px; border: 2px solid #fff; white-space: nowrap; }
+
+/* 心防條 */
+#rp-chat-screen.v4-rp-chat #v4-guard { padding: 9px 12px 10px; background: #fff1b8; border-bottom: 3px solid var(--rp-ink); }
+#rp-chat-screen.v4-rp-chat .v4-guard-top span:first-child { font-size: 15px; color: var(--rp-ink); }
+#rp-chat-screen.v4-rp-chat .v4-guard-top b { font-size: 22px; color: var(--rp-red); font-family: inherit; }
+#rp-chat-screen.v4-rp-chat .v4-round { font-family: inherit; font-size: 12px; font-weight: 900; letter-spacing: 1px; color: var(--rp-gold); background: var(--rp-ink); padding: 2px 10px; border-radius: 999px; }
+#rp-chat-screen.v4-rp-chat .v4-guard-bar { height: 16px; margin-top: 6px; border-radius: 999px; background: #fff; border: 2.5px solid var(--rp-ink); }
+#rp-chat-screen.v4-rp-chat .v4-guard-ghost { background: #ffb3a6; }
+#rp-chat-screen.v4-rp-chat .v4-guard-fill { background: repeating-linear-gradient(-45deg, var(--rp-red) 0 8px, #f26f5c 8px 16px); }
+
+/* 對話區：網點底＋漫畫對話框 */
+#rp-chat-screen.v4-rp-chat #rp-messages-scroll {
+  background: radial-gradient(circle, rgba(19,36,64,.12) 1.2px, transparent 1.6px) 0 0 / 10px 10px, #eaf2ff !important;
+  padding: 14px 12px !important; font-size: 14px;
+}
+.rpc-msg { align-items: flex-end !important; gap: 8px !important; max-width: 92% !important; }
+.rpc-msg.is-ai > div:first-child, .rpc-msg.is-me > div:last-child { width: 32px !important; height: 32px !important; flex: none; }
+.rpc-msg.is-ai > div:first-child { background: none !important; border: 0 !important; }
+.rpc-msg.is-ai > div:first-child svg { width: 100%; height: 100%; border-radius: 50%; border: 2px solid #132440; }
+.rpc-msg.is-me > div:last-child { background: #4f8cf0 !important; color: #fff !important; border: 2px solid #132440; font-family: inherit !important; font-weight: 900; font-size: 13px !important; }
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-ai > div:last-child {
+  position: relative; padding: 10px 12px !important; border-radius: 16px 16px 16px 4px !important; line-height: 1.55 !important;
+  background: #fff !important; color: #132440 !important; border: 2.5px solid #132440 !important; box-shadow: 3px 3px 0 #132440 !important; font-weight: 700;
+}
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-me > div:first-child {
+  padding: 10px 12px !important; border-radius: 16px 16px 4px 16px !important; line-height: 1.55 !important;
+  background: #ffd13b !important; color: #132440 !important; border: 2.5px solid #132440 !important; box-shadow: 3px 3px 0 #132440 !important; font-weight: 900;
+}
+
+/* 底部：招式卡、輸入列、按鈕 */
+#rp-chat-screen.v4-rp-chat > div:last-child { background: var(--rp-paper) !important; border-top: 3px solid var(--rp-ink) !important; padding: 10px !important; }
+#rp-chat-screen.v4-rp-chat #rp-quick-tactics { gap: 8px !important; padding: 2px 4px 6px 2px !important; }
+#rp-chat-screen.v4-rp-chat #rp-quick-tactics .v4-skill-card {
+  flex: 0 0 46%; padding: 7px 9px !important; border-radius: 12px !important; font-size: 12px; font-weight: 700; line-height: 1.4;
+  background: #fff !important; color: var(--rp-ink) !important; border: 2.5px solid var(--rp-ink) !important; box-shadow: 2px 2px 0 var(--rp-ink);
+}
+#rp-chat-screen.v4-rp-chat #rp-quick-tactics .v4-skill-card small { font-size: 11px; letter-spacing: 0; color: var(--rp-red); }
+#rp-chat-screen.v4-rp-chat #rp-quick-tactics .v4-skill-card:active { transform: translate(2px, 2px); box-shadow: none; }
+#rp-chat-screen.v4-rp-chat #rp-mic-btn { width: 42px; height: 42px; padding: 7px !important; flex: none; background: #fff !important; border: 2.5px solid var(--rp-ink) !important; border-radius: 12px !important; box-shadow: 2px 2px 0 var(--rp-ink) !important; }
+#rp-chat-screen.v4-rp-chat #rp-mic-btn svg { width: 100%; height: 100%; }
+#rp-chat-screen.v4-rp-chat #rp-user-input { height: 42px; font-size: 14px !important; background: #fff !important; color: var(--rp-ink) !important; border: 2.5px solid var(--rp-ink) !important; border-radius: 12px !important; }
+#rp-chat-screen.v4-rp-chat [onclick="sendRPUserMessage()"] {
+  height: 42px; padding: 0 16px !important; font-size: 15px !important; background: var(--rp-gold) !important; color: var(--rp-ink) !important;
+  border: 2.5px solid var(--rp-ink) !important; border-radius: 12px !important; box-shadow: 2px 2px 0 var(--rp-ink) !important;
+}
+#rp-chat-screen.v4-rp-chat .rpc-back { font-size: 13px; font-weight: 900; color: rgba(19,36,64,.7) !important; padding: 6px 2px; }
+#rp-chat-screen.v4-rp-chat .rpc-end {
+  font-size: 13px; font-weight: 900; color: #fff !important; background: var(--rp-red); padding: 6px 12px; border-radius: 999px;
+  border: 2px solid var(--rp-ink); box-shadow: 2px 2px 0 var(--rp-ink); text-decoration: none !important;
+}
+
+/* =========================================================
+   覆盤報告（12/9 漫畫風）
+   ========================================================= */
+#modal-rp-review > .rpr {
+  --rp-ink: #132440; --rp-paper: #fff7dd; --rp-gold: #ffd13b; --rp-red: #e8533f;
+  background: var(--rp-paper) !important; color: var(--rp-ink); border: 3px solid var(--rp-ink) !important; box-shadow: 0 -4px 0 var(--rp-ink);
+}
+#modal-rp-review > .rpr > div:first-child { border-bottom: 3px dashed rgba(19,36,64,.25) !important; }
+#modal-rp-review > .rpr > div:first-child .text-2xl { display: none; }
+#modal-rp-review > .rpr h3 { font-size: 18px !important; color: var(--rp-ink) !important; }
+#modal-rp-review > .rpr h3 + p { font-size: 12px !important; color: rgba(19,36,64,.65) !important; }
+#modal-rp-review > .rpr > div:first-child > button { width: 36px; height: 36px; border-radius: 10px; background: #fff; border: 2.5px solid var(--rp-ink); color: var(--rp-ink) !important; box-shadow: 2px 2px 0 var(--rp-ink); padding: 0 !important; }
+/* 評級大字 */
+#modal-rp-review > .rpr #v4-result {
+  position: relative; overflow: hidden; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 14px 10px 12px; border-radius: 16px;
+  background: #fff1b8; border: 3px solid var(--rp-ink); box-shadow: 4px 4px 0 var(--rp-ink);
+}
+#modal-rp-review > .rpr #v4-result.is-lose { background: #ffe0d8; }
+#modal-rp-review > .rpr .v4-result-rays { position: absolute; inset: -50%; background: repeating-conic-gradient(rgba(255,255,255,.85) 0 7deg, transparent 7deg 16deg); animation: v4-spin 30s linear infinite; }
+#modal-rp-review > .rpr #v4-result > :not(.v4-result-rays) { position: relative; }
+#modal-rp-review > .rpr #v4-result small { font-size: 22px; font-weight: 900; letter-spacing: 2px; color: var(--rp-ink); }
+#modal-rp-review > .rpr .v4-grade {
+  font: italic 900 84px/1 var(--v4-font-serif, serif); color: var(--rp-gold); -webkit-text-stroke: 4px var(--rp-ink); paint-order: stroke fill;
+  text-shadow: 5px 5px 0 var(--rp-ink); animation: v4-pop .6s cubic-bezier(.2,1.6,.4,1) .2s both;
+}
+#modal-rp-review > .rpr #v4-result.is-lose .v4-grade { color: #ff9a85; }
+#modal-rp-review > .rpr #v4-result > span { font-size: 15px; font-weight: 900; color: var(--rp-ink); }
+#modal-rp-review > .rpr .v4-mvp { font-size: 14px; font-weight: 900; color: var(--rp-ink); }
+#modal-rp-review > .rpr .v4-mvp span { background: var(--rp-ink); color: var(--rp-gold); border-radius: 999px; padding: 1px 8px; margin-right: 6px; font-size: 12px; }
+#modal-rp-review > .rpr .v4-loot { margin-top: 4px; font-size: 12px; font-weight: 900; color: var(--rp-ink); background: #fff; border: 2px solid var(--rp-ink); border-radius: 999px; padding: 2px 10px; }
+#modal-rp-review > .rpr > .bg-gradient-to-r { display: none !important; }
+/* 四個面向 */
+#modal-rp-review > .rpr .space-y-1\.5 > div:first-child { font-size: 14px !important; color: var(--rp-ink) !important; }
+#modal-rp-review > .rpr .space-y-1.bg-slate-50 { background: #fff !important; border: 2.5px solid var(--rp-ink) !important; border-radius: 14px !important; padding: 10px 12px !important; }
+#modal-rp-review > .rpr .space-y-1.bg-slate-50 > div { font-size: 12px !important; gap: 6px; }
+#modal-rp-review > .rpr .space-y-1.bg-slate-50 > div > span:first-child { color: var(--rp-ink) !important; font-weight: 900 !important; }
+#modal-rp-review > .rpr [id^="rubric-score-"] { color: var(--rp-ink) !important; font-family: inherit !important; font-size: 13px; white-space: nowrap; }
+#modal-rp-review > .rpr .v4-seg { display: inline-flex; gap: 3px; margin: 0 4px 0 auto; }
+#modal-rp-review > .rpr .v4-seg i { width: 12px; height: 12px; border-radius: 3px; background: #e3e6ee; border: 1.5px solid var(--rp-ink); box-shadow: none; }
+#modal-rp-review > .rpr .v4-seg i.on { background: var(--rp-gold); }
+/* 做得好／可以更好／店長示範 */
+#modal-rp-review > .rpr .rpr-note { border: 2.5px solid var(--rp-ink) !important; border-radius: 14px !important; padding: 10px 12px !important; box-shadow: 3px 3px 0 var(--rp-ink); }
+#modal-rp-review > .rpr .rpr-note > div:first-child {
+  display: inline-block !important; font-size: 13px !important; padding: 0 9px; border-radius: 999px; margin-bottom: 4px; color: #fff !important;
+}
+#modal-rp-review > .rpr .rpr-note p { font-size: 13px !important; line-height: 1.6 !important; color: var(--rp-ink) !important; font-weight: 700; }
+#modal-rp-review > .rpr .rpr-note.is-good { background: #e3f7ef !important; }
+#modal-rp-review > .rpr .rpr-note.is-good > div:first-child { background: #1b8a6b; }
+#modal-rp-review > .rpr .rpr-note.is-bad { background: #ffe9e3 !important; }
+#modal-rp-review > .rpr .rpr-note.is-bad > div:first-child { background: var(--rp-red); }
+#modal-rp-review > .rpr .rpr-note.is-gold { background: #fff !important; box-shadow: none; border-style: dashed !important; }
+#modal-rp-review > .rpr .rpr-note.is-gold > div:first-child { background: var(--rp-ink); color: var(--rp-gold) !important; }
+#modal-rp-review > .rpr details.v4-demo { border: 2.5px solid var(--rp-ink); border-radius: 14px; background: #fff; box-shadow: 3px 3px 0 var(--rp-ink); }
+#modal-rp-review > .rpr details.v4-demo > summary { padding: 10px 12px; font-size: 14px; font-weight: 900; color: var(--rp-ink); }
+#modal-rp-review > .rpr details.v4-demo[open] > summary { border-bottom: 2px dashed rgba(19,36,64,.25); }
+#modal-rp-review > .rpr details.v4-demo .rpr-note { margin: 10px; }
+#modal-rp-review > .rpr .rpr-claim {
+  padding: 13px 0 !important; font-size: 17px !important; border-radius: 14px !important; background: var(--rp-gold) !important; color: var(--rp-ink) !important;
+  border: 3px solid var(--rp-ink) !important; box-shadow: 4px 4px 0 var(--rp-ink) !important;
+}
+#modal-rp-review > .rpr .rpr-claim:active { transform: translate(3px, 3px); box-shadow: 1px 1px 0 var(--rp-ink) !important; }
+
+/* 頂欄排版：名字一行、目標膠囊自成一行；送出鍵不換行 */
+#rp-chat-screen.v4-rp-chat > div:first-child > div:first-of-type { min-width: 0; flex: 1; align-items: center !important; }
+#rp-chat-screen.v4-rp-chat > div:first-child > div:first-of-type > div { min-width: 0; }
+#rp-chat-screen.v4-rp-chat > div:first-child > div:first-of-type > div > div:first-child { flex-wrap: wrap; row-gap: 3px; }
+#rp-chat-name { white-space: nowrap; }
+#rp-chat-subtags { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#rp-chat-screen.v4-rp-chat > div:first-child > .text-right { flex: none; margin-left: 8px; }
+#rp-chat-screen.v4-rp-chat [onclick="sendRPUserMessage()"] { flex: none; white-space: nowrap; }
+#rp-chat-screen.v4-rp-chat #rp-user-input { min-width: 0; }
+
+/* 12/9：輸入框對齊膠囊風格（舊 theme-v4 會把設定頁的輸入框塗成深色，這裡蓋回白底黑框） */
+#rp-setup-screen.v4-rp-setup #v4-rp-config input.rpc-input[type="text"] {
+  height: 36px; padding: 0 12px; border-radius: 999px; font-size: 13px; font-weight: 900;
+  background: #fff !important; color: #132440 !important; border: 2px solid #132440 !important; box-shadow: 2px 2px 0 #132440;
+}
+#rp-setup-screen.v4-rp-setup #v4-rp-config input.rpc-input::placeholder { color: rgba(19,36,64,.45); font-weight: 700; }
+#rp-setup-screen.v4-rp-setup #v4-rp-config input.rpc-input:focus { outline: 3px solid #ffd13b; outline-offset: 1px; }
+#rp-setup-screen.v4-rp-setup #v4-rp-config input.rpc-input.is-block { display: block; width: 100%; margin-top: 10px; }
+.rpc-add { display: inline-flex; gap: 6px; align-items: center; }
+#rp-setup-screen.v4-rp-setup #v4-rp-config .rpc-add input.rpc-input { width: 150px; }
+.rpc-add > button {
+  height: 36px; padding: 0 14px; border-radius: 999px; font-size: 13px; font-weight: 900;
+  background: #132440; color: #fff; border: 2px solid #132440; box-shadow: 2px 2px 0 #ffd13b;
+}
+.rpc-add.is-wide { display: flex; }
+#rp-setup-screen.v4-rp-setup #v4-rp-config .rpc-add.is-wide input.rpc-input { flex: 1; width: auto; min-width: 0; }
+.rpc-prop { margin-top: 8px; font-size: 12px; font-weight: 700; color: rgba(19,36,64,.6); display: flex; align-items: center; gap: 8px; }
+.rpc-prop.is-ok b, .rpc-prop.is-url b { font-size: 13px; color: #132440; background: #e3f7ef; border: 2px solid #1b8a6b; border-radius: 10px; padding: 3px 8px; }
+.rpc-prop button { flex: none; font-size: 12px; font-weight: 900; color: rgba(19,36,64,.65); text-decoration: underline; }
+.rpc-prop.is-miss { color: #c23a26; font-weight: 900; }
+.rpv-prop { font-size: 13px; font-weight: 900; color: #132440; }
+
+/* 12/9：對練中只能按結算結束；左上角改成「← 重新設定」，底部返回鍵與導覽列藏起來 */
+body.v4-rp-locked #rp-chat-screen .rpc-back, body.v4-rp-locked #bottom-navbar { display: none !important; }
+body.v4-rp-locked #rp-chat-screen .rpc-end { margin-left: auto; }
+
+/* 12/9：情境＋你的任務（取代頂部本場目標膠囊與案例標題） */
+.rpv-story { display: grid; gap: 6px; margin: 2px 0 2px; }
+.rpv-story p { font-size: 13px; font-weight: 700; line-height: 1.5; color: var(--rp-ink); }
+.rpv-story small { display: inline-block; margin-right: 6px; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 900; background: var(--rp-ink); color: #fff; vertical-align: 1px; }
+.rpv-story .rpv-mission { padding: 6px 10px; border: 2px solid var(--rp-ink); border-radius: 10px; background: var(--rp-gold); box-shadow: 2px 2px 0 var(--rp-ink); }
+.rpv-story .rpv-mission small { background: var(--rp-red); }
+.rpv-story .rpv-mission b { font-size: 14px; font-weight: 900; }
+
+/* 12/9：對練中滿版（蓋住整個 App 畫面，像聊天 App）；返回鍵在頂欄左邊 */
+body.v4-rp-locked #app-main-scroll { position: static !important; }
+body.v4-rp-locked #squad-back-home { display: none !important; }
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat.v4-rp-chat { position: absolute; inset: 0; z-index: 70; height: auto !important; margin: 0 !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; }
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat > div:first-child { padding-top: max(10px, env(safe-area-inset-top)) !important; }
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat > div:last-child { padding-bottom: max(10px, env(safe-area-inset-bottom)) !important; }
+#rp-chat-screen .rpc-head-back { flex: none; width: 34px; height: 34px; margin-right: 6px; display: grid; place-items: center; border-radius: 10px; color: var(--rp-ink); background: var(--rp-gold); border: 2px solid #fff; }
+#rp-chat-screen .rpc-head-back svg { width: 20px; height: 20px; }
+#rp-chat-screen .rpc-head-back:active { transform: translate(1px, 1px); }
+#rp-chat-screen.v4-rp-chat #rp-chat-subtags { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* =========================================================
+   12/9 第二版：對戰卡精簡＋對練畫面漫畫風（藍底網點、浮起的頂欄卡、對話框尾巴）
+   ========================================================= */
+/* 對戰卡：少框線，只留「任務」一個重點框 */
+.rpv-card { gap: 8px; }
+.rpv-sit { font-size: 13px; font-weight: 700; line-height: 1.55; color: rgba(19,36,64,.78); }
+.rpv-mission, .rpv-prop { display: flex; align-items: baseline; gap: 8px; }
+.rpv-mission { padding: 8px 12px; border: 2.5px solid var(--rp-ink); border-radius: 12px; background: var(--rp-gold); box-shadow: 3px 3px 0 var(--rp-ink); }
+.rpv-mission small, .rpv-prop small, .rpv-traits small {
+  flex: none; font-size: 11px; font-weight: 900; padding: 1px 7px; border-radius: 999px; color: #fff; background: var(--rp-ink);
+}
+.rpv-mission small { background: var(--rp-red); }
+.rpv-mission b { font-size: 15px; font-weight: 900; line-height: 1.4; }
+.rpv-prop { font-size: 13px; font-weight: 900; }
+.rpv-foot { display: flex; align-items: center; gap: 8px; padding-top: 8px; border-top: 2px dashed rgba(19,36,64,.2); }
+.rpv-traits { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 900; color: rgba(19,36,64,.75); }
+.rpv-traits small { background: rgba(19,36,64,.55); }
+#v4-vs .rpv-swap, #v4-vs .rpv-swap[aria-expanded="true"] {
+  flex: none; align-self: center; margin: 0; padding: 5px 12px; border-radius: 999px; font-size: 13px;
+  background: #fff; border: 2px solid var(--rp-ink); box-shadow: 2px 2px 0 var(--rp-ink);
+}
+#v4-vs .rpv-swap[aria-expanded="true"] { background: var(--rp-ink); color: #fff; box-shadow: 2px 2px 0 var(--rp-gold); }
+
+/* 對練畫面：藍底網點，上方留白，頂欄＋心防是一張浮起來的卡 */
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat.v4-rp-chat {
+  padding-top: max(14px, env(safe-area-inset-top));
+  background:
+    radial-gradient(circle, rgba(255,255,255,.16) 1.4px, transparent 1.9px) 0 0 / 12px 12px,
+    repeating-conic-gradient(from 0deg at 50% 38%, rgba(255,255,255,.07) 0 6deg, transparent 6deg 16deg),
+    linear-gradient(180deg, #4a86f2, #2453c4) !important;
+}
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat > div:first-child {
+  margin: 0 10px; border: 3px solid var(--rp-ink) !important; border-bottom: 0 !important; border-radius: 16px 16px 0 0;
+  padding: 9px 10px !important; box-shadow: 4px 0 0 #0d1b33;
+}
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat #v4-guard {
+  margin: 0 10px; border: 3px solid var(--rp-ink); border-radius: 0 0 16px 16px; box-shadow: 4px 4px 0 #0d1b33;
+}
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat #rp-messages-scroll { background: transparent !important; padding: 16px 12px 12px !important; }
+
+/* 對話框加尾巴；自己的頭像用角色 */
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-ai > div:last-child::before,
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-me > div:first-child::before {
+  content: ""; position: absolute; bottom: 9px; width: 12px; height: 12px; transform: rotate(45deg);
+  border: 2.5px solid #132440;
+}
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-ai > div:last-child::before { left: -8px; background: #fff; border-top: 0; border-right: 0; }
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-me > div:first-child { position: relative; }
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-me > div:first-child::before { right: -8px; background: #ffd13b; border-bottom: 0; border-left: 0; }
+#rp-chat-screen.v4-rp-chat .rpc-msg.is-ai > div:last-child, #rp-chat-screen.v4-rp-chat .rpc-msg.is-me > div:first-child { border-radius: 16px !important; }
+.rpc-msg > div:first-child svg, .rpc-msg > div img { box-shadow: 2px 2px 0 #0d1b33; }
+.rpc-msg.is-ai > div:first-child, .rpc-msg.is-me > div:last-child { width: 38px !important; height: 38px !important; }
+.rpc-msg.is-me > div:last-child { padding: 0 !important; overflow: hidden; border-radius: 50% !important; background: #fff1b8 !important; border: 2.5px solid #132440 !important; }
+.rpc-msg.is-me > div:last-child img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 8%; transform: scale(1.9); transform-origin: 50% 0; box-shadow: none; }
+.rpc-msg + .rpc-msg { margin-top: 14px !important; }
+
+/* 底部：米色面板從下方浮起 */
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat > div:last-child {
+  border-top: 3px solid var(--rp-ink) !important; border-radius: 20px 20px 0 0; box-shadow: 0 -4px 0 rgba(13,27,51,.25);
+}
+#rp-chat-screen.v4-rp-chat #rp-chat-goal-pill { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+/* =========================================================
+   12/9 第三版：個性框對齊任務框、對練背景、對手人像
+   ========================================================= */
+/* 個性：跟任務同款的框（白底），調整鈕收在框內右邊 */
+.rpv-foot { padding: 7px 8px 7px 12px; border: 2.5px solid var(--rp-ink); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 var(--rp-ink); border-top-style: solid; }
+.rpv-traits { font-size: 13px; color: var(--rp-ink); align-items: baseline; line-height: 1.45; }
+.rpv-traits small { background: var(--rp-blue, #4f8cf0); }
+#v4-vs .rpv-swap, #v4-vs .rpv-swap[aria-expanded="true"] { padding: 4px 10px; font-size: 12px; box-shadow: none; }
+
+/* 對手人像：對戰區取代剪影 */
+.rpv-foe { right: 2%; width: 44%; height: 82%; }
+.rpv-foe svg.rp-face { width: 100%; height: 100%; fill: none; stroke: none; filter: drop-shadow(3px 3px 0 rgba(19,36,64,.35)); }
+/* 選對手清單加小頭像 */
+.rpc-foe { display: grid !important; grid-template-columns: 40px 1fr; column-gap: 8px; align-items: center; }
+.rpc-foe-face { grid-row: span 2; width: 40px; height: 40px; }
+.rpc-foe-face svg { width: 100%; height: 100%; }
+/* 對練中頭像 */
+#rp-chat-avatar svg.rp-face, .rpc-msg.is-ai > div:first-child svg.rp-face { border: 0 !important; border-radius: 50%; }
+#rp-chat-avatar { width: 42px; height: 42px; }
+
+/* 對練背景：乾淨的淺色漫畫格（淡藍底＋角落網點），不再用放射線 */
+body.v4-rp-locked #rp-chat-screen.v4-rp-chat.v4-rp-chat {
+  background:
+    radial-gradient(circle at 100% 100%, rgba(79,140,240,.28), transparent 45%),
+    radial-gradient(circle at 0 30%, rgba(255,209,59,.22), transparent 40%),
+    radial-gradient(circle, rgba(19,36,64,.09) 1.3px, transparent 1.7px) 0 0 / 11px 11px,
+    #eef4ff !important;
+}
+.rpc-foe { flex-basis: 76% !important; }
+
+/* 12/9：拿掉招式卡（改成自由輸入，AI 對手即時回應）；AI 回覆中顯示「…」 */
+#rp-chat-screen #rp-quick-tactics { display: none !important; }
+#rp-chat-screen.v4-rp-chat .rpc-typing > div:last-child { display: flex; gap: 5px; padding: 12px 14px !important; }
+#rp-chat-screen.v4-rp-chat .rpc-typing > div:last-child i { width: 7px; height: 7px; border-radius: 50%; background: #132440; animation: rpc-dot 1s infinite ease-in-out; }
+#rp-chat-screen.v4-rp-chat .rpc-typing > div:last-child i:nth-child(2) { animation-delay: .15s; }
+#rp-chat-screen.v4-rp-chat .rpc-typing > div:last-child i:nth-child(3) { animation-delay: .3s; }
+@keyframes rpc-dot { 0%, 80%, 100% { opacity: .25; transform: translateY(0); } 40% { opacity: 1; transform: translateY(-3px); } }
+#rp-chat-screen #rp-user-input:disabled, #rp-chat-screen [onclick="sendRPUserMessage()"]:disabled { opacity: .55; }
+
+/* 12/9：覆盤等 GPT 評分時只顯示載入卡，不先閃出腳本分數 */
+#modal-rp-review .rpr.is-ai-loading > *:not(:first-child):not(#v4-rp-loading) { display: none !important; }
+#v4-rp-loading { display: grid; justify-items: center; gap: 6px; margin: 8px 0 4px; padding: 26px 16px; border: 3px solid #132440; border-radius: 16px; background: #fff7dd; box-shadow: 4px 4px 0 #132440; text-align: center; }
+#v4-rp-loading b { font-size: 16px; font-weight: 900; color: #132440; }
+#v4-rp-loading small { font-size: 12px; color: #5b6478; }
+#v4-rp-loading .rpc-typing { display: flex; gap: 6px; margin-bottom: 4px; }
+#v4-rp-loading .rpc-typing i { width: 9px; height: 9px; border-radius: 50%; background: #132440; animation: rpc-dot 1s infinite ease-in-out; }
+#v4-rp-loading .rpc-typing i:nth-child(2) { animation-delay: .15s; }
+#v4-rp-loading .rpc-typing i:nth-child(3) { animation-delay: .3s; }

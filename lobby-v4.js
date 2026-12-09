@@ -85,6 +85,8 @@ function v4AdoptAdminEntry() {
     admin.setAttribute('aria-label', '測試後台');
   }
   actions.appendChild(adminEntry);
+  // 12/7 PO 決議：正式 APP 不放測試後台入口；開發時加 ?testAdmin=1 才顯示
+  if (!new URLSearchParams(location.search).has('testAdmin')) adminEntry.style.display = 'none';
 }
 
 function v4BuildLobby() {

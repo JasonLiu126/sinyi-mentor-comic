@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>信義新星 新人 APP UI Flow（第一階段）</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #e9ecf1; font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; color: #1d2433; }
+  .board { width: 2000px; padding: 48px 56px 56px; }
+  header h1 { margin: 0; font-size: 34px; }
+  header p { margin: 8px 0 0; font-size: 17px; color: #5b6475; }
+  .legend { display: flex; gap: 24px; margin-top: 14px; font-size: 15px; color: #5b6475; align-items: center; }
+  .legend i { display: inline-block; width: 28px; height: 18px; border-radius: 5px; vertical-align: -4px; margin-right: 6px; }
+  .legend .pg { border: 2px solid #8a93a6; background: #fff; }
+  .legend .pp { border: 2px dashed #7b5cd6; background: #f3efff; }
+  .legend .hm { border: 3px solid #2f6fdb; background: #e6efff; }
+  .lanes { display: flex; flex-wrap: wrap; gap: 28px 40px; margin-top: 30px; }
+  .lane { background: #f7f8fa; border: 1px solid #d5dae3; border-radius: 18px; padding: 18px 22px 22px; }
+  .lane h2 { margin: 0 0 14px; font-size: 21px; }
+  .lane h2 small { font-weight: 400; color: #6b7385; font-size: 15px; margin-left: 8px; }
+  .row { display: flex; align-items: center; }
+  .node { width: 220px; flex: none; }
+  .cap { font-size: 16px; font-weight: 700; margin-bottom: 8px; display: flex; gap: 6px; align-items: center; }
+  .cap b { background: #1d2433; color: #fff; border-radius: 6px; padding: 1px 7px; font-size: 13px; }
+  .tag { font-size: 12px; font-weight: 700; color: #7b5cd6; border: 1.5px dashed #7b5cd6; border-radius: 5px; padding: 0 5px; }
+  .phone { width: 220px; height: 476px; border-radius: 22px; overflow: hidden; border: 3px solid #8a93a6; background: #000; box-shadow: 0 6px 16px rgba(20,30,50,.12); }
+  .phone img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .pop .phone { border: 3px dashed #7b5cd6; }
+  .home .phone { border: 4px solid #2f6fdb; box-shadow: 0 0 0 6px rgba(47,111,219,.18); }
+  .note { font-size: 14px; color: #4a5263; margin-top: 8px; line-height: 1.45; min-height: 40px; }
+  .arrow { width: 104px; flex: none; display: flex; flex-direction: column; align-items: center; gap: 4px; padding-bottom: 40px; }
+  .arrow span { font-size: 13px; color: #2f6fdb; font-weight: 700; text-align: center; line-height: 1.3; }
+  .arrow svg { width: 88px; height: 16px; }
+  .chip { width: 132px; flex: none; border: 3px solid #2f6fdb; background: #e6efff; border-radius: 14px; padding: 14px 10px; text-align: center; font-size: 14px; color: #2f6fdb; margin-bottom: 40px; }
+  .chip b { display: block; font-size: 18px; color: #1d2433; margin-top: 4px; }
+  .stack { display: flex; flex-direction: column; gap: 26px; }
+  .gap { width: 40px; flex: none; }
+  footer { margin-top: 26px; font-size: 15px; color: #5b6475; }
+</style>
+</head>
+<body>
+<div class="board">
+  <header>
+    <h1>信義新星 新人 APP UI Flow（第一階段）</h1>
+    <p>本機 Prototype（第一階段）2026-12-09 截圖 · 主城是首頁，所有功能從主城進出，每頁左上角「← 主城」回首頁 · 抽 IP、小學堂第二階段才做</p>
+    <div class="legend"><span><i class="pg"></i>頁面</span><span><i class="pp"></i>彈窗</span><span><i class="hm"></i>首頁（主城）</span></div>
+  </header>
+
+  <div class="lanes">
+    <section class="lane">
+      <h2>① 進入流程<small>第一次使用；之後每次：開場 → 登入 → 主城</small></h2>
+      <div class="row">
+        <div class="node"><div class="cap"><b>01</b>開場</div><div class="phone"><img src="shots/01-splash.jpg" alt=""></div><div class="note">主視覺、開始冒險</div></div>
+        <div class="arrow"><span>開始冒險</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node pop"><div class="cap"><b>02</b>登入 <span class="tag">彈窗</span></div><div class="phone"><img src="shots/02-login.jpg" alt=""></div><div class="note">帳號、密碼；正式版接公司 SSO</div></div>
+        <div class="arrow"><span>登入<br>（第一次）</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node pop"><div class="cap"><b>03</b>測驗說明 <span class="tag">彈窗</span></div><div class="phone"><img src="shots/03-quiz-intro.jpg" alt=""></div><div class="note">13 題、推薦開發與銷售路線</div></div>
+        <div class="arrow"><span>開始測驗</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>04</b>適性測驗</div><div class="phone"><img src="shots/04-quiz.jpg" alt=""></div><div class="note">單選、複選、排序題；上一題／下一題</div></div>
+        <div class="arrow"><span>查看<br>測驗結果</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>05</b>夥伴揭曉</div><div class="phone"><img src="shots/05-reveal.jpg" alt=""></div><div class="note">開發＋銷售夥伴，可各自更換</div></div>
+        <div class="arrow"><span>確認路線</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node home"><div class="cap"><b>06</b>主城（首頁）</div><div class="phone"><img src="shots/06-home.jpg" alt=""></div><div class="note">公會告示板、能力值、地圖、AI 對練、任務列</div></div>
+      </div>
+    </section>
+
+    <section class="lane">
+      <h2>② 任務<small>有店長指派時，任務列優先顯示它（試做）</small></h2>
+      <div class="row">
+        <div class="chip">從主城<b>任務列</b></div>
+        <div class="arrow"><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>09</b>冒險日誌</div><div class="phone"><img src="shots/09-journal.jpg" alt=""></div><div class="note">系統任務／店長指派兩個分頁；開發、銷售、基本功篩選</div></div>
+        <div class="arrow"><span>點任務</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node pop"><div class="cap"><b>10</b>任務詳情 <span class="tag">彈窗</span></div><div class="phone"><img src="shots/10-task.jpg" alt=""></div><div class="note">日報表自動判定或文字回報送店長審核</div></div>
+      </div>
+    </section>
+
+    <section class="lane">
+      <h2>③ 主城彈窗</h2>
+      <div class="row">
+        <div class="chip">從主城<b>公會告示板</b></div>
+        <div class="arrow"><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node pop"><div class="cap"><b>07</b>通知 <span class="tag">彈窗</span></div><div class="phone"><img src="shots/07-notice.jpg" alt=""></div><div class="note">店長派發、今日待辦、審核結果</div></div>
+        <div class="gap"></div>
+        <div class="chip">從主城<b>點夥伴</b></div>
+        <div class="arrow"><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node pop"><div class="cap"><b>08</b>角色介紹 <span class="tag">彈窗</span></div><div class="phone"><img src="shots/08-partner.jpg" alt=""></div><div class="note">夥伴路線、個性、一句台詞</div></div>
+      </div>
+    </section>
+
+    <section class="lane">
+      <h2>④ 地圖與社區勘查<small>第一階段只開 D1 大樓</small></h2>
+      <div class="row">
+        <div class="chip">從主城<b>地圖</b></div>
+        <div class="arrow"><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>11</b>冒險地圖</div><div class="phone"><img src="shots/11-map.jpg" alt=""></div><div class="note">搜尋社區或門牌、大樓標記</div></div>
+        <div class="arrow"><span>點 D1 大樓<br>或日誌地圖任務</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>12</b>社區勘查</div><div class="phone"><img src="shots/12-survey.jpg" alt=""></div><div class="note">9 塊情報拼圖、數字鍵盤、交給店長審核</div></div>
+        <div class="arrow"><span>切換分頁</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>13</b>情報上鎖</div><div class="phone"><img src="shots/13-locked.jpg" alt=""></div><div class="note">審核通過前，行情、社區詳情、目標物件鎖住</div></div>
+      </div>
+    </section>
+
+    <section class="lane">
+      <h2>⑤ 能力值</h2>
+      <div class="row">
+        <div class="chip">從主城<b>能力值</b></div>
+        <div class="arrow"><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>14</b>能力值</div><div class="phone"><img src="shots/14-profile.jpg" alt=""></div><div class="note">綜合／專業／開發／銷售四個分類；點技能看說明與可練的任務，一鍵前往</div></div>
+      </div>
+    </section>
+
+    <section class="lane">
+      <h2>⑥ AI 對練<small>對手由 GPT 扮演（本機 server 代理）</small></h2>
+      <div class="row">
+        <div class="chip">從主城<b>AI 對練</b></div>
+        <div class="arrow"><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>15</b>對戰卡</div><div class="phone"><img src="shots/15-rp-setup.jpg" alt=""></div><div class="note">對手人像、情境、任務、個性；「調整」可換對手、個性、目標、物件</div></div>
+        <div class="arrow"><span>出陣</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node"><div class="cap"><b>16</b>滿版對話</div><div class="phone"><img src="shots/16-rp-chat.jpg" alt=""></div><div class="note">自由打字或語音；GPT 回覆、心防變化、計時</div></div>
+        <div class="arrow"><span>結算</span><svg viewBox="0 0 92 16"><path d="M2 8H84" stroke="#2f6fdb" stroke-width="2.5"/><path d="M80 2L90 8L80 14z" fill="#2f6fdb"/></svg></div>
+        <div class="node pop"><div class="cap"><b>17</b>覆盤報告 <span class="tag">彈窗</span></div><div class="phone"><img src="shots/17-rp-result.jpg" alt=""></div><div class="note">GPT 依四個面向評分、做得好／可以更好、店長示範；依分數給 EXP</div></div>
+      </div>
+    </section>
+  </div>
+  <footer>畫面編號對應「APP 畫面結構」分頁；截圖為示範資料。</footer>
+</div>
+</body>
+</html>

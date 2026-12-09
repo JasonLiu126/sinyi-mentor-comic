@@ -2,7 +2,7 @@ const v4GoogleMap = (() => {
   const storageKey = 'sinyi-google-maps-browser-key';
   const local = ['127.0.0.1', 'localhost'].includes(location.hostname);
   const published = location.origin === 'https://jasonliu126.github.io' && location.pathname.startsWith('/sinyi-mentor-comic/');
-  const showSettings = local && new URLSearchParams(location.search).get('mapSettings') === '1';
+  const showSettings = local; // 12/7：本機一律顯示金鑰設定（線上版改由 google-maps-config.json 提供）
   let tab, canvas, settings;
   let frame, loadTimeout, selected, publishedConfig;
 

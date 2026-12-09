@@ -1,3 +1,17 @@
 # 公司內部的日報行程分類，只放本機
 trip-catalog.local.js
 google-maps-config.json
+
+# 金鑰只放本機（OpenAI 等），範本 .env.example 可以上傳
+.env
+.env.*
+!.env.example
+# 本機改版前備份，不上傳
+backups/
+# UI Flow 的暫存與舊版截圖，只放本機
+docs/ui-flow/_check/
+docs/ui-flow/_inv/
+docs/ui-flow/_prev-*/
+docs/ui-flow/shots-full/
+docs/ui-flow/boards/_check.png
+docs/ui-flow/boards/_check.html

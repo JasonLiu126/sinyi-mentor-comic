@@ -1302,7 +1302,7 @@ let isQuizCompleted = false;
         const starEl = document.getElementById(`school-node-star-${stageNum}`);
         if (starEl) starEl.innerText = '⭐⭐⭐';
 
-        showCustomToast(`🎉 恭喜通關第 0${stageNum} 關！獲得 ⭐⭐⭐ 三星評等與 🪙 +100 盲盒代幣！`, '🍬');
+        showCustomToast(`🎉 恭喜通關第 0${stageNum} 關！獲得 ⭐⭐⭐ 三星評等與 🪙 +100 金幣！`, '🍬');
       } else {
         showCustomToast('答案不完全正確喔！請詳讀題目提示並重新嘗試～', '💡');
       }
@@ -1330,132 +1330,8 @@ let isQuizCompleted = false;
 
     // 適性測驗：開發 7 題（1～7）、銷售 6 題（8～13）
     // facet：start 啟動意願、cost 能接受的代價、natural 自然傾向／促成優勢、strength 自認優勢、resource 現有資源、rhythm 工作節奏、worst 最不想做
-    const officialQuestions = [
-      { id: 1, part: 'dev', facet: 'start', type: 'top2', targetCount: 2, category: '找屋主｜最想先試的做法【選前 2 名】',
-        title: '你剛到分店第一週，店長請你開始找屋主。下面 5 種做法，你最想先試哪 2 種？',
-        hint: '請依順序選出第 1、2 名：',
-        options: [
-          { key: 'A', rawText: '選 1～2 棟大樓，每天去跟管理員打招呼、投社區信箱（對應：社區）' },
-          { key: 'B', rawText: '在分店附近的街上一家一家拜訪店家、里長與鄰居（對應：商圈）' },
-          { key: 'C', rawText: '在地方社團發文、拍短影片，讓屋主主動私訊你（對應：網路社群）' },
-          { key: 'D', rawText: '聯絡已經認識你或公司的人（親友、舊客戶），問問有沒有賣房打算（對應：人脈）' },
-          { key: 'F', rawText: '找網路或路上的自售、同業在賣的房子，查到地址後去拜訪屋主（對應：市場物件）' }
-        ] },
-      { id: 2, part: 'dev', facet: 'cost', type: 'top2', targetCount: 2, category: '找屋主｜最能接受的辛苦【選前 2 名】',
-        title: '每種找屋主的方法都有辛苦的地方。假設你跑了一個月還沒簽到委託，下面哪 2 種情況你最能接受、還願意繼續做下去？',
-        hint: '請依順序選出第 1、2 名：',
-        options: [
-          { key: 'A', rawText: '每天到同一棟大樓報到，管理員一直對你很冷淡（對應：社區）' },
-          { key: 'B', rawText: '每天在街上拜訪，大部分店家與路人不想理你（對應：商圈）' },
-          { key: 'C', rawText: '每天寫文、拍片，做了一個月幾乎沒人看（對應：網路社群）' },
-          { key: 'D', rawText: '定期關心親友與舊客戶，常常已讀不回或電話打不通（對應：人脈）' },
-          { key: 'F', rawText: '照著查到的地址去拜訪，大多沒人在家或已被別人接走（對應：市場物件）' }
-        ] },
-      { id: 3, part: 'dev', facet: 'natural', type: 'single', targetCount: 1, category: '找屋主｜空檔時間【單選】',
-        title: '下午有 3 小時空檔，店長沒有安排工作，你最可能自己去做哪件事？',
-        hint: '請單選一項：',
-        options: [
-          { key: 'A', rawText: '去常去的那棟大樓，和管理員聊聊最近誰家有動靜（對應：社區）' },
-          { key: 'B', rawText: '去附近市場、公園走走，和店家與鄰居閒聊（對應：商圈）' },
-          { key: 'C', rawText: '拍素材、剪一支影片或寫一篇貼文（對應：網路社群）' },
-          { key: 'D', rawText: '跟幾位好久不見的朋友或舊客戶聯絡一下近況（對應：人脈）' },
-          { key: 'F', rawText: '上網找新的自售物件，騎車去現場確認地址（對應：市場物件）' }
-        ] },
-      { id: 4, part: 'dev', facet: 'strength', type: 'top2', targetCount: 2, category: '你的強項【選前 2 名】',
-        title: '不管工作或生活，下面哪 2 件事你覺得自己做得比大多數人好？',
-        hint: '請依順序選出第 1、2 名：',
-        options: [
-          { key: 'A', rawText: '和同一群人反覆見面，慢慢變成自己人（對應：社區）' },
-          { key: 'B', rawText: '走進陌生店家主動打招呼也不會尷尬（對應：商圈）' },
-          { key: 'C', rawText: '拍照、寫文案或剪影片（對應：網路社群）' },
-          { key: 'D', rawText: '跟認識的人保持聯絡，大家有事會先想到我（對應：人脈）' },
-          { key: 'F', rawText: '從零散的資訊裡找線索，查出答案（對應：市場物件）' }
-        ] },
-      { id: 5, part: 'dev', facet: 'resource', type: 'multi', targetCount: 5, category: '你現在的狀況【可複選】',
-        title: '下面哪些符合你現在的狀況？',
-        hint: '可複選，都不符合也可以直接下一題：',
-        options: [
-          { key: 'A', rawText: '分店附近有我住過或很熟的大樓（對應：社區）' },
-          { key: 'B', rawText: '我住在或很熟分店所在的區域（對應：商圈）' },
-          { key: 'C', rawText: '我有在經營的社群帳號，或做過影片、文章（對應：網路社群）' },
-          { key: 'D', rawText: '我的親友圈裡常有人聊到買房、賣房或換屋（對應：人脈）' },
-          { key: 'F', rawText: '我有機車或方便的交通工具，可以隨時去現場看（對應：市場物件）' }
-        ] },
-      { id: 6, part: 'dev', facet: 'rhythm', type: 'single', targetCount: 1, category: '喜歡的工作方式【單選】',
-        title: '下面哪一種「一天」最像你喜歡的工作方式？',
-        hint: '請單選一項：',
-        options: [
-          { key: 'A', rawText: '每天去固定幾個地方，跟熟面孔慢慢累積信任（對應：社區）' },
-          { key: 'B', rawText: '每天在外面走動，遇到很多不同的人（對應：商圈）' },
-          { key: 'C', rawText: '自己安排時間，在手機或電腦前創作（對應：網路社群）' },
-          { key: 'D', rawText: '手上有一份認識的人的名單，定期一個一個關心（對應：人脈）' },
-          { key: 'F', rawText: '像尋寶，每天追新的線索（對應：市場物件）' }
-        ] },
-      { id: 7, part: 'dev', facet: 'worst', type: 'worst', targetCount: 1, category: '最不想做的事【單選】',
-        title: '下面哪一件事，是你最不想每天做的？',
-        hint: '請單選一項：',
-        options: [
-          { key: 'A', rawText: '每天去同一棟大樓和管理員寒暄（對應：社區）' },
-          { key: 'B', rawText: '每天在街上跟陌生人搭話（對應：商圈）' },
-          { key: 'C', rawText: '每天想內容、拍片、經營社群（對應：網路社群）' },
-          { key: 'D', rawText: '一直打給認識的人談房子的事（對應：人脈）' },
-          { key: 'F', rawText: '每天去敲陌生屋主的門（對應：市場物件）' }
-        ] },
-      { id: 8, part: 'sal', facet: 'start', type: 'top2', targetCount: 2, category: '找買方｜最想先試的做法【選前 2 名】',
-        title: '店裡剛接進一間條件不錯的房子，你要找買方來看。下面 4 種做法，你最想先試哪 2 種？',
-        hint: '接下來是找買方的題目，請重新依直覺作答。請依順序選出第 1、2 名：',
-        options: [
-          { key: 'A', rawText: '去這間房子所在的大樓，請管理員與住戶幫忙留意想買同社區的人（對應：社區）' },
-          { key: 'B', rawText: '在附近路口、市場駐點發傳單，跟路過的人介紹這間房子（對應：商圈）' },
-          { key: 'C', rawText: '拍開箱影片與圖文，貼到買賣社團與個人社群（對應：網路社群）' },
-          { key: 'D', rawText: '聯絡已經認識你或公司的人（親友、舊買方），問問有沒有興趣（對應：人脈）' }
-        ] },
-      { id: 9, part: 'sal', facet: 'cost', type: 'top2', targetCount: 2, category: '找買方｜最能接受的辛苦【選前 2 名】',
-        title: '每種找買方的方法都有辛苦的地方。假設這個月你一直找不到合適的買方，下面哪 2 種情況你最能接受、還願意繼續做下去？',
-        hint: '請依順序選出第 1、2 名：',
-        options: [
-          { key: 'A', rawText: '把幾棟大樓研究透後，要等好幾個月才有一組買方問到（對應：社區）' },
-          { key: 'B', rawText: '每天在街頭發傳單，大部分路人不接（對應：商圈）' },
-          { key: 'C', rawText: '每天回覆尋屋貼文、拍新影片，私訊的人大多只是問問（對應：網路社群）' },
-          { key: 'D', rawText: '一輪一輪聯絡親友與舊買方，大多數人暫時沒有需要（對應：人脈）' }
-        ] },
-      { id: 10, part: 'sal', facet: 'natural', type: 'single', targetCount: 1, category: '找買方｜贏得信任的方式【單選】',
-        title: '一位買方正在考慮要不要跟你看房，你覺得自己最容易靠什麼讓他信任你？',
-        hint: '請單選一項：',
-        options: [
-          { key: 'A', rawText: '對這棟大樓的大小事瞭若指掌（對應：社區）' },
-          { key: 'B', rawText: '面對面聊幾句就能讓陌生人放鬆（對應：商圈）' },
-          { key: 'C', rawText: '他在見面前就看過你的內容，已經有好感（對應：網路社群）' },
-          { key: 'D', rawText: '他是熟人介紹來的，或你記得他之前說過的需求（對應：人脈）' }
-        ] },
-      { id: 11, part: 'sal', facet: 'resource', type: 'multi', targetCount: 4, category: '你現在的狀況【可複選】',
-        title: '下面哪些符合你現在的狀況？',
-        hint: '可複選，都不符合也可以直接下一題：',
-        options: [
-          { key: 'A', rawText: '分店附近有我住過或很熟的大樓（對應：社區）' },
-          { key: 'B', rawText: '我常參加分店附近的在地活動，或認識附近店家（對應：商圈）' },
-          { key: 'C', rawText: '我有在經營的社群帳號，或做過影片、文章（對應：網路社群）' },
-          { key: 'D', rawText: '我的親友圈裡近幾年有人要結婚、生小孩或換屋（對應：人脈）' }
-        ] },
-      { id: 12, part: 'sal', facet: 'rhythm', type: 'single', targetCount: 1, category: '找買方｜喜歡的方式【單選】',
-        title: '找買方時，你最喜歡哪一種方式？',
-        hint: '請單選一項：',
-        options: [
-          { key: 'A', rawText: '只專注幾棟自己最熟的大樓（對應：社區）' },
-          { key: 'B', rawText: '在一區裡處處跑、接觸很多新面孔（對應：商圈）' },
-          { key: 'C', rawText: '先在網路上聊過、確定有興趣才約見面（對應：網路社群）' },
-          { key: 'D', rawText: '服務認識的人或他們介紹的人（對應：人脈）' }
-        ] },
-      { id: 13, part: 'sal', facet: 'worst', type: 'worst', targetCount: 1, category: '找買方｜最不想做的事【單選】',
-        title: '下面哪一件事，是你最不想每天做的？',
-        hint: '請單選一項：',
-        options: [
-          { key: 'A', rawText: '把同一棟大樓的行情與住戶狀況反覆更新（對應：社區）' },
-          { key: 'B', rawText: '在路口發傳單、跟路人搭話（對應：商圈）' },
-          { key: 'C', rawText: '每天發文、回覆留言與私訊（對應：網路社群）' },
-          { key: 'D', rawText: '一直請認識的人幫你介紹買方（對應：人脈）' }
-        ] }
-    ];
+    // 題庫改由 quiz-data-v4.js 提供預設值，PM 後台修改、PO 核准後由 content-v4.js 套用（作答中沿用開始時的版本）
+    let officialQuestions = typeof v4cQuizStart === "function" ? v4cQuizStart() : V4C_BASE_QUIZ;
 
     let currentQuizIndex = 0;
     let userQuizAnswers = {};
@@ -1601,7 +1477,7 @@ let isQuizCompleted = false;
           title: '認識你的第一塊地盤',
           desc: '目標：前往信義地圖，選一個想了解的社區大樓標記為耕耘目標。',
           cond: '前往信義地圖，鎖定大器四方或周邊大樓標記',
-          reward: '🪙 150 盲盒幣 ｜ 開發經驗 EXP +20',
+          reward: '🪙 150 金幣 ｜ 開發經驗 EXP +20',
           actionText: '🗺️ 前往信義地圖進行標記',
           isHero: true
         },
@@ -1677,7 +1553,7 @@ let isQuizCompleted = false;
           title: '接收可聯繫的舊買資源並了解現況',
           desc: '目標：盤點店長提供的舊買清單，重新梳理購屋預算與目標區域。',
           cond: '完成首筆名單狀態標記與未知條件盤點',
-          reward: '🪙 150 盲盒幣 ｜ 銷售經驗 EXP +20',
+          reward: '🪙 150 金幣 ｜ 銷售經驗 EXP +20',
           actionText: '🤖 進行舊買回訪實戰演練',
           isHero: true
         },
@@ -1752,7 +1628,7 @@ let isQuizCompleted = false;
           title: '嘗試一次陌生接觸，練習非主力技能',
           desc: '目標：不以取得委託或成交為條件，練習自然合宜的開場與提問。',
           cond: '日報表或對練紀錄中有一次初次接觸',
-          reward: '🪙 100 盲盒幣 ｜ 共通經驗 EXP +15',
+          reward: '🪙 100 金幣 ｜ 共通經驗 EXP +15',
           actionText: '🎓 前往知識小學堂練功',
           isHero: true
         },
@@ -1937,6 +1813,7 @@ let isQuizCompleted = false;
         return;
       }
 
+      activeTaskInModal.devCode = routeKey === 'dev' ? data.formalProfileCode : null;
       tagEl.innerText = slot.tag;
       titleEl.innerText = slot.title;
       container.innerHTML = '';
@@ -2020,6 +1897,8 @@ let isQuizCompleted = false;
         `;
       }
 
+      const companion = typeof squadTaskCharacter === 'function' ? squadTaskCharacter(activeTaskInModal) : null;
+      if (companion) container.insertAdjacentHTML('afterbegin', squadDialogue(companion, 'taskStart'));
       openModal('modal-task-action');
     }
 
@@ -2037,6 +1916,7 @@ let isQuizCompleted = false;
 
       const slot = activeTaskInModal.slot;
       const routeKey = activeTaskInModal.routeKey;
+      const companion = typeof squadTaskCharacter === 'function' ? squadTaskCharacter(activeTaskInModal) : null;
       const data = routeTasksData[routeKey];
       if (slot.isCompleted) return;
       if (slot.type === 'navigate_map' && !slot.targetBuildingId) {
@@ -2076,7 +1956,7 @@ let isQuizCompleted = false;
             title: nextSlot.title,
             desc: `目標：${nextSlot.desc}，點擊下方按鈕即可開啟檢核與執行。`,
             cond: '完成該課題各項指標登錄',
-            reward: `🪙 ${nextSlot.rewardCoins || 150} 盲盒幣 ｜ 經驗 EXP +${nextSlot.rewardExp || 20}`,
+            reward: `🪙 ${nextSlot.rewardCoins || 150} 金幣 ｜ 經驗 EXP +${nextSlot.rewardExp || 20}`,
             actionText: `📋 立即執行【${nextSlot.tag}】`,
             isHero: true
           };
@@ -2110,7 +1990,8 @@ let isQuizCompleted = false;
       // 刷新任務首頁
       switchRoute(routeKey);
 
-      showCustomToast(`🎉 任務【${slot.title}】已完成！獲得 +${exp} EXP 與 🪙 +${coins} 盲盒幣！`, '🎁');
+      const feedback = companion ? ' ' + companion.name + '：' + squadLine(companion.id, 'taskComplete') : '';
+      showCustomToast(`🎉 任務【${slot.title}】已完成！獲得 +${exp} EXP 與 🪙 +${coins} 金幣！${feedback}`, '🎁');
     }
 
     /* ========================================================= */
@@ -2816,18 +2697,24 @@ let isQuizCompleted = false;
 
       document.getElementById('rp-review-stars').innerText = starsText;
       document.getElementById('rp-review-total-score').innerText = `${finalScore} / 20`;
-      document.getElementById('rp-review-points-badge').innerText = `獲得專業能力值 +${expReward} EXP ｜ 🪙 +${expReward * 5} 盲盒幣`;
+      // 12/9：領取時發放的獎勵要跟這裡顯示的一致
+      rpPendingReward = { exp: expReward, coins: expReward * 5, stars: starsText };
+      document.getElementById('rp-review-points-badge').innerText = `獲得專業能力值 +${expReward} EXP ｜ 🪙 +${expReward * 5} 金幣`;
 
       openModal('modal-rp-review');
     }
 
+    let rpPendingReward = null;
     function applyRPReviewReward() {
       closeModal('modal-rp-review');
       backToRPSetup();
-      addCapabilityExp('soft_dev', 'dev_local', 30, 'AI Roleplay 擬真對練三星通過');
-      userCoins += 150;
+      const reward = rpPendingReward;
+      rpPendingReward = null; // 同一場只能領一次
+      if (!reward) return;
+      addCapabilityExp('soft_dev', 'dev_local', reward.exp, `AI 對練結算（${reward.stars}）`);
+      userCoins += reward.coins;
       updateCurrencyUI();
-      showCustomToast('戰力結算完成！軟實力獲得全面提升，並入袋 🪙 150 盲盒幣！', '🎉');
+      showCustomToast(`對練結算完成！+${reward.exp} EXP・+${reward.coins} 金幣`, '🎉');
     }
 
     function backToRPSetup() {
@@ -3792,6 +3679,7 @@ let isQuizCompleted = false;
           ? "p-2.5 rounded-xl border-2 border-slate-900 bg-emerald-50 flex items-center justify-between cursor-pointer lego-btn transition-all shadow-sm"
           : "p-2.5 rounded-xl border-2 border-slate-800 bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer lego-btn transition-all";
 
+        row.setAttribute('aria-pressed', String(isRanked));
         row.onclick = () => toggleRankItem(q.id, opt.key, 2);
         row.innerHTML = `
           <span class="flex items-start space-x-2 text-[11px] text-slate-800 leading-snug">
@@ -3821,6 +3709,7 @@ let isQuizCompleted = false;
           ? "p-2.5 rounded-xl border-2 border-slate-900 bg-emerald-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-black shadow-sm"
           : "p-2.5 rounded-xl border-2 border-slate-800 bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-bold text-slate-800";
 
+        row.setAttribute('aria-pressed', String(isSelected));
         row.onclick = () => {
           userQuizAnswers[q.id] = opt.key;
           renderQuizQuestion();
@@ -3848,6 +3737,7 @@ let isQuizCompleted = false;
         row.className = isSelected
           ? "p-2.5 rounded-xl border-2 border-slate-900 bg-emerald-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-black shadow-sm"
           : "p-2.5 rounded-xl border-2 border-slate-800 bg-white hover:bg-slate-50 flex items-center justify-between cursor-pointer lego-btn transition-all font-bold text-slate-800";
+        row.setAttribute('aria-pressed', String(isSelected));
         row.onclick = () => {
           const list = userQuizAnswers[q.id];
           const at = list.indexOf(opt.key);

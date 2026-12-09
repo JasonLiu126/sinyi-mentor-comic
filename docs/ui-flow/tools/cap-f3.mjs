@@ -1,0 +1,28 @@
+import { toCity, dumper } from './helpers.mjs';
+export default async app => {
+  const dump = dumper(app);
+  await toCity(app);
+  await app.click('AI 對練', { sel: '[data-city-action]' }); await app.wait(1000);
+  await app.click('出陣'); await app.wait(2500);
+  await app.click('← 返回重新設定');
+  await app.shot('F09-ai-reset', '← 返回重新設定 → 回到對練設定');
+  await app.click('出陣'); await app.wait(2500);
+  await app.click('SKILL 3'); await app.wait(800);
+  console.log('input after skill:', await app.eval(`return [...document.querySelectorAll('#tab-academy textarea,#tab-academy input')].filter(e=>e.offsetWidth).map(e=>e.value).join(' / ')`));
+  await app.shot('F10-ai-skill-fill', '點招式 → 招式內容帶入輸入框');
+  await app.click('送出', { exact: true }); await app.wait(5000);
+  await app.shot('F11-ai-skill-sent', '送出招式 → 客戶回應');
+  await app.click('結算並產出覆盤報告'); await app.wait(5000);
+  await app.click('看示範招式', { sel: 'summary' });
+  await app.js(`const d=[...document.querySelectorAll('details[open]')].find(x=>x.innerText.includes('看示範招式'));d&&d.scrollIntoView({block:'start'})`);
+  await app.shot('F12-ai-review-demo', '展開「看示範招式」');
+  await app.click('✕', { exact: true });
+  await dump('after close review');
+  await app.shot('F13-ai-review-close', '覆盤報告按 ✕');
+  await app.click('結算並產出覆盤報告'); await app.wait(5000);
+  await app.click('領取戰力經驗值並返回'); await app.wait(2000);
+  await dump('claimed');
+  await app.shot('F14-ai-claimed', '領取戰力經驗值並返回');
+  await app.click('← 主城'); await app.wait(1000);
+  await app.shot('F15-city-after-ai', '回主城（金幣／EXP 更新）');
+};

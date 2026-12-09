@@ -157,7 +157,7 @@ window.addEventListener('DOMContentLoaded', () => {
       if (entered) {
         // 作答紀錄：每題答案、系統推薦、新人最後選的職業（推薦與自選分開記）
         const history = v4QuizHistory();
-        history.entries.push({ at: new Date().toISOString(), answers, detail: v4Safe(() => v4QuizDetail(answers), []), scores: v4Safe(() => ({ dev: quizResults.dev.scores, sal: quizResults.sal.scores }), null), recommended: v4QuizRecommended, chosen: { dev: v4Safe(() => currentSelectedDevCode, ''), sal: v4Safe(() => currentSelectedSalCode, '') }, retake: history.entries.length > 0 });
+        history.entries.push({ at: new Date().toISOString(), answers, detail: v4Safe(() => v4QuizDetail(answers), []), scores: v4Safe(() => ({ dev: quizResults.dev.scores, sal: quizResults.sal.scores }), null), recommended: v4QuizRecommended, chosen: { dev: v4Safe(() => currentSelectedDevCode, ''), sal: v4Safe(() => currentSelectedSalCode, '') }, retake: history.entries.length > 0, quizVersion: v4Safe(() => v4cQuizVersionInUse(), 1) });
         history.allowRetake = false;
         v4SaveQuizHistory(history);
       }

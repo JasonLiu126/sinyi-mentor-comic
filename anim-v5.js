@@ -76,8 +76,32 @@ const v5Rays = cls => `<div class="v5-rays ${cls || ''}" aria-hidden="true"></di
 const v5Img = (src, cls, alt = '') => src ? `<img class="${cls}" src="${v4Esc(src)}" alt="${v4Esc(alt)}">` : '';
 
 /* ---------- D 任務完成・開寶箱 ---------- */
+// 12/8 漫畫風寶箱：粗墨線、木板＋金屬包邊、鎖片、亮面；木／銀／金三種材質由 CSS 變數決定
+function v5ChestSvg(tier = 'wood') {
+  const ink = '#142343';
+  const lid = `<svg class="v5-chest-lid" viewBox="0 0 168 66" aria-hidden="true">
+    <path d="M6 60 L6 34 Q6 6 84 6 Q162 6 162 34 L162 60 Z" fill="var(--c-wood)" stroke="${ink}" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M18 30 Q22 14 60 11" fill="none" stroke="var(--c-shine)" stroke-width="5" stroke-linecap="round"/>
+    <path d="M60 8 L60 58 M108 8 L108 58" stroke="var(--c-wood-dark)" stroke-width="3"/>
+    <path d="M26 13 L40 9.2 L40 58 L26 58 Z M128 9.2 L142 13 L142 58 L128 58 Z" fill="var(--c-trim)" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    <rect x="4" y="50" width="160" height="12" rx="3" fill="var(--c-trim)" stroke="${ink}" stroke-width="3"/>
+    <rect x="72" y="44" width="24" height="20" rx="4" fill="var(--c-trim)" stroke="${ink}" stroke-width="3"/>
+    <circle cx="33" cy="20" r="2.4" fill="${ink}"/><circle cx="135" cy="20" r="2.4" fill="${ink}"/>
+  </svg>`;
+  const body = `<svg class="v5-chest-body" viewBox="0 0 168 84" aria-hidden="true">
+    <rect x="8" y="4" width="152" height="74" rx="8" fill="var(--c-wood)" stroke="${ink}" stroke-width="4"/>
+    <rect x="10" y="56" width="148" height="20" rx="6" fill="var(--c-wood-dark)" opacity=".45"/>
+    <path d="M10 40 L158 40" stroke="var(--c-wood-dark)" stroke-width="3"/>
+    <path d="M26 6 L40 6 L40 76 L26 76 Z M128 6 L142 6 L142 76 L128 76 Z" fill="var(--c-trim)" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="33" cy="22" r="2.4" fill="${ink}"/><circle cx="33" cy="60" r="2.4" fill="${ink}"/><circle cx="135" cy="22" r="2.4" fill="${ink}"/><circle cx="135" cy="60" r="2.4" fill="${ink}"/>
+    <path d="M68 4 L100 4 L100 34 Q100 44 84 48 Q68 44 68 34 Z" fill="var(--c-trim)" stroke="${ink}" stroke-width="3" stroke-linejoin="round"/>
+    <circle cx="84" cy="20" r="5" fill="${ink}"/><path d="M81.5 22 L86.5 22 L85.5 32 L82.5 32 Z" fill="${ink}"/>
+    <path d="M74 10 L78 10" stroke="var(--c-shine)" stroke-width="3" stroke-linecap="round"/>
+  </svg>`;
+  return `<div class="v5-chest is-${tier}" aria-hidden="true"><i class="v5-chest-glow"></i>${body}${lid}<i class="v5-chest-spark is-a">✦</i><i class="v5-chest-spark is-b">✦</i><i class="v5-chest-spark is-c">✦</i></div>`;
+}
 function playQuestCompleteAnimation({ title = '', coins = 0, exp = 0, tier = 'wood' } = {}) {
-  const chest = `<div class="v5-chest is-${tier}" aria-hidden="true"><i class="v5-chest-lid"></i><i class="v5-chest-body"></i></div>`;
+  const chest = v5ChestSvg(tier);
   const rewards = `<div class="v5-rewards">${exp ? `<span class="is-exp">☆ +${exp} EXP</span>` : ''}${coins ? `<span class="is-coin">🪙 +${coins}</span>` : ''}</div>`;
   return v5Play('quest', [
     { ms: 600, html: `<p class="v5-caption v5-serif">${v4Esc(title)}</p><div class="v5-stamp v5-en">COMPLETE</div>` },

@@ -1,0 +1,36 @@
+import { toCity, dumper } from './helpers.mjs';
+const panelTop = name => `document.querySelectorAll('#tab-tasks details').forEach(d=>d.open=false);const d=[...document.querySelectorAll('#tab-tasks details.v4-journal-panel')].find(x=>x.querySelector('summary').innerText.startsWith('${name}'));d.open=true;const y=d.getBoundingClientRect().top+scrollY-70;window.scrollTo({top:y,behavior:'instant'});document.scrollingElement.scrollTop=y;`;
+export default async app => {
+  const dump = dumper(app);
+  await toCity(app);
+  await app.tap('開發夥伴', `return document.querySelector('.squad-city-hero.is-dev')`);
+  await app.shot('B04-city-dev-intro', '點開發夥伴 → 角色介紹');
+  await app.click('×');
+  await app.tap('銷售夥伴', `return document.querySelector('.squad-city-hero.is-sal')`);
+  await app.shot('B05-city-sal-intro', '點銷售夥伴 → 角色介紹');
+  await app.click('×');
+  await app.click('任務', { sel: '[data-city-action]' });
+  await app.shot('B07-journal-from-city', '沒有店長指派時點任務列 → 冒險日誌');
+  await app.js(panelTop('店長指派'));
+  await app.shot('C13-assigned-empty', '店長指派（沒有任務時）');
+  await app.js(panelTop('社區勘查'));
+  await app.shot('C07-panel-survey', '展開「社區勘查」');
+  await app.js(panelTop('今日行程'));
+  await app.shot('C09-panel-today', '展開「今日行程」（還沒同步行程資料）');
+  // 店長指派任務 → 回報
+  await app.eval(`const k='sinyi-formal-manager-tasks-v1';const s=JSON.parse(localStorage.getItem(k)||'null')||{version:1,members:[{id:'self',name:'我（目前業務）'}],active:'self',tasks:[]};
+    s.tasks.push({id:crypto.randomUUID(),member:'self',title:'拜訪 3 位社區管理員',description:'到 D1 大樓跟管理員打招呼，記下管理費與住戶狀況',category:'開發',due:'2026-12-10',status:'todo'});localStorage.setItem(k,JSON.stringify(s));`);
+  await app.goto(); await app.click('開始冒險');
+  await app.js(`const i=[...document.querySelectorAll('input')].filter(e=>e.offsetWidth);i[0].value='demo';i[1].value='Sinyi1234';i.forEach(e=>e.dispatchEvent(new Event('input',{bubbles:true})));`);
+  await app.click('登入', { exact: true }); await app.wait(3500);
+  await app.click('任務', { sel: '[data-city-action]' });
+  await app.click('用文字回報成果', { sel: 'summary' });
+  await app.js(`const t=[...document.querySelectorAll('.mt-member-panel textarea')].find(e=>e.offsetWidth);t.value='今天拜訪了 3 位管理員，記下管理費';t.dispatchEvent(new Event('input',{bubbles:true}));t.scrollIntoView({block:'center'})`);
+  await app.shot('C02-assigned-report', '展開「用文字回報成果」並填寫');
+  await app.click('送交店長審核');
+  await dump('sent');
+  await app.shot('C03-assigned-sent', '送交店長審核 → 待確認');
+  await app.click('← 主城');
+  await dump('city after sent');
+  await app.shot('B08-city-after-sent', '回報後回主城（任務列）');
+};

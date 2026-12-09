@@ -1,8 +1,12 @@
 name: Deploy site to GitHub Pages
 
+# 2026-12-09：同一個網站放兩版
+#   main 分支   → 完整版   https://<帳號>.github.io/sinyi-mentor-comic/
+#   phase1 分支 → 第一階段版 https://<帳號>.github.io/sinyi-mentor-comic/phase1/
+# 任一分支推上來都會把兩版一起重新部署。
 on:
   push:
-    branches: [main]
+    branches: [main, phase1]
   workflow_dispatch:
 
 permissions:
@@ -16,7 +20,6 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -25,6 +28,8 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v6
         with:
+          ref: main
+          fetch-depth: 0
           persist-credentials: false
 
       - name: Configure GitHub Pages
@@ -38,13 +43,24 @@ jobs:
           set -euo pipefail
           site_dir="$RUNNER_TEMP/pages"
           mkdir -p "$site_dir"
-          git archive HEAD | tar --extract --exclude='.github' --directory="$site_dir"
-          node -e '
-            const fs = require("node:fs");
-            const key = (process.env.GOOGLE_MAPS_BROWSER_KEY || "").trim();
-            fs.writeFileSync(process.argv[1], JSON.stringify(key ? { browserKey: key } : {}));
-            console.log(key ? "Google Maps browser configuration generated." : "No browser key configured. Publishing with the schematic map.");
-          ' "$site_dir/google-maps-config.json"
+          # 完整版（main）放在網站根目錄
+          git archive origin/main | tar --extract --exclude='.github' --directory="$site_dir"
+          # 第一階段版（phase1）放在 /phase1/
+          if git rev-parse --verify --quiet origin/phase1 >/dev/null; then
+            mkdir -p "$site_dir/phase1"
+            git archive origin/phase1 | tar --extract --exclude='.github' --directory="$site_dir/phase1"
+          else
+            echo "No phase1 branch yet."
+          fi
+          for dir in "$site_dir" "$site_dir/phase1"; do
+            [ -d "$dir" ] || continue
+            node -e '
+              const fs = require("node:fs");
+              const key = (process.env.GOOGLE_MAPS_BROWSER_KEY || "").trim();
+              fs.writeFileSync(process.argv[1], JSON.stringify(key ? { browserKey: key } : {}));
+              console.log(key ? "Google Maps browser configuration generated." : "No browser key configured. Publishing with the schematic map.");
+            ' "$dir/google-maps-config.json"
+          done
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v4

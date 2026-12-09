@@ -36,6 +36,9 @@ const M_SKILL_DEFAULTS = {
   soft_sal: { sal_stranger: 20, sal_present: 15, sal_resource: 5, sal_market: 5 }
 };
 const M_TIERS = V4C_TIERS;
+// 12/7：店長派發的經驗值用 PM 系統參數裡各難度的預設值（PO 核准後生效）
+const mTierExp = k => Number(mParams().tierExp?.[k]?.[0]) || M_TIERS[k]?.[1] || 0;
+const mTaskExp = t => Number(t.exp) || mTierExp(t.tier);
 const M_BUILDINGS = { b1: '大器四方', b2: '松智金賞', b3: '莊敬傳家透天' };
 const M_SURVEY_FIELDS = [['age', '屋齡'], ['units', '總戶數'], ['fee', '管理費'], ['ratio', '公設比'], ['floorsUp', '地上樓層'], ['floorsDown', '地下樓層'], ['type', '建築型態'], ['management', '物業管理'], ['observation', '現場觀察']];
 const M_ASSIGN_STATUS = { todo: '進行中', review: '待確認', done: '已完成', cancelled: '已取消', closed: '已結束', expired: '已失效' };
@@ -71,7 +74,7 @@ const mTime = iso => iso ? new Date(iso).toLocaleString('zh-TW', { hour12: false
 const mParams = () => v4cPublished().params;
 // 11/24：不設店長審核時間上限，不標逾期、不寄逾期 email
 const mOverdue = () => false;
-const mSkillName = key => Object.values(V4C_SKILLS).map(g => g.items[key]).find(Boolean) || key;
+const mSkillName = key => v4cSkillLabel(key);
 function mToast(text) {
   const el = document.getElementById('m-toast');
   el.textContent = text;
@@ -130,7 +133,7 @@ function mProfile(r) {
   const scores = r.live ? (journey.runtime?.scores || {}) : (seed.scores || {});
   const groups = Object.entries(V4C_SKILLS).map(([gk, g]) => {
     const items = Object.entries(g.items).map(([k, name]) => {
-      const score = Number.isFinite(scores[gk]?.[k]) ? scores[gk][k] : M_SKILL_DEFAULTS[gk][k];
+      const score = Number.isFinite(scores[gk]?.[k]) ? scores[gk][k] : (r.live ? 0 : M_SKILL_DEFAULTS[gk][k]); // 12/7：已用 APP 的新人沒分數就是 0
       const level = Math.min(99, Math.floor(score / 50) + 1);
       return { key: k, name, score, level, ratio: Math.min(1, score / (level * 50)) };
     });
@@ -182,7 +185,7 @@ function mInbox() {
   const ids = scope.map(r => r.id);
   const items = [];
   for (const r of scope.filter(x => x.live)) {
-    for (const [id, rev] of Object.entries(mVerify(r.id).reviews)) if (rev.status === 'pending') items.push({ kind: 'verify', rid: r.id, id, name: r.name, label: '任務', title: rev.title, at: rev.submittedAt, returns: rev.returnCount || 0, body: `<pre class="m-content">${mEsc(rev.content)}</pre>` });
+    for (const [id, rev] of Object.entries(mVerify(r.id).reviews)) if (rev.status === 'pending') { const note = v4cPublished().tasks[id]?.reviewNote; items.push({ kind: 'verify', rid: r.id, id, name: r.name, label: '任務', title: rev.title, at: rev.submittedAt, returns: rev.returnCount || 0, body: `${note ? `<p class="m-review-note">審核說明（PM）：${mEsc(note)}</p>` : ''}${rev.feedback ? `<p class="m-muted">上次退回原因：${mEsc(rev.feedback)}</p>` : ''}<pre class="m-content">${mEsc(rev.content)}</pre>` }); }
     for (const rec of mSurveys(r.id).records || []) if (rec.status === 'pending') items.push({ kind: 'survey', rid: r.id, id: rec.id, name: r.name, label: 'D1 社區勘查', title: M_BUILDINGS[rec.building] || rec.building, at: rec.submittedAt || rec.updatedAt, returns: Math.max(0, (rec.revision || 1) - 1),
       body: `<dl class="m-dl">${M_SURVEY_FIELDS.map(([k, label]) => `<div><dt>${label}</dt><dd>${mEsc(rec.fields?.[k] || '—')}</dd></div>`).join('')}</dl>${rec.feedback ? `<p class="m-muted">上次回饋：${mEsc(rec.feedback)}</p>` : ''}` });
   }
@@ -224,11 +227,11 @@ function mOverview() {
   return mTitle('總覽', mScopeName()) + mBranchPicker()
     + mPanel('今天要處理的事', todo.length ? `<ul class="m-todo">${todo.map(([n, t, go]) => `<li><button type="button" data-go="${go}"><b class="m-en">${n}</b> ${t}<span>前往 ›</span></button></li>`).join('')}</ul>` : '<p class="m-done">目前沒有待處理的事 👍</p>')
     + mPanel(`新人（${rookies.length} 位）`, rookies.length ? `<div class="m-rcards">${rookies.map(r => {
-        const done = r.routes.reduce((s, x) => s + x.done, 0), total = r.routes.reduce((s, x) => s + x.total, 0);
+        const done = r.routes.reduce((s, x) => s + x.done, 0); // 12/7：任務庫完成後自動補，沒有固定總數，只顯示完成數
         return `<button type="button" class="m-rcard${r.live ? '' : ' is-inactive'}" data-rookie="${r.id}"><div class="m-rcard-top"><b class="m-serif">${mEsc(r.name)}</b><span class="m-en">Lv.${r.level}</span></div>
           <small class="m-rcard-emp m-en">${mEsc(r.emp)}</small>
           <small class="m-muted">${mViewer().role === 'area' ? `${V4R_BRANCHES[r.branch]}・` : ''}到職第 ${mDayOf(r.joined)} 天${r.active ? '・APP 目前新人' : ''}</small>
-          <div class="m-rcard-bar"><div class="m-bar"><i style="width:${total ? done / total * 100 : 0}%"></i></div><span>任務 ${done}/${total}</span></div>
+          <div class="m-rcard-bar"><span>已完成任務 <b class="m-en">${done}</b> 個</span></div>
           <div class="m-rcard-attn">${!r.live ? '<span class="m-attn is-info">尚未啟用</span>' : r.attn.length ? mAttnTags(r.attn) : '<span class="m-attn is-ok">進度正常</span>'}</div></button>`; }).join('')}</div>` : mEmpty('這個範圍沒有陪伴期中的新人。'), watch ? `<span class="m-badge">${watch} 位需要關注</span>` : '');
 }
 
@@ -270,17 +273,17 @@ function mRookieView() {
   const notStarted = p.live ? '' : '<p class="m-note-inline">這位新人還沒在新人 APP 使用過，以下是示範數字。在新人 APP 右上 👤 切換成他，就能實際操作。</p>';
   let body = '';
   if (tab === 'summary') {
-    const all6 = [p.groups[0].items[0], p.groups[0].items[1], p.groups[0].items[2], p.groups[1].items[0], p.groups[1].items[1], { ...p.groups[1].items[2], name: '人脈' }];
-    const done = p.routes.reduce((s, r) => s + r.done, 0), total = p.routes.reduce((s, r) => s + r.total, 0);
+    const all6 = [p.groups[0].items[0], p.groups[0].items[1], p.groups[0].items[2], p.groups[1].items[0], p.groups[1].items[1], { ...p.groups[1].items[2], name: '資源盤點' }];
+    const done = p.routes.reduce((s, r) => s + r.done, 0);
     const practice = p.live ? (mR(p.id, 'practice', []) || []).length : 0;
     const attn = mAttention(p);
     body = `<section class="m-panel m-hero"><img class="m-hero-art" src="./assets/squad/preview/${cls[2]}" alt="">
         <div class="m-hero-info"><b class="m-serif">${mEsc(p.name)}</b><span class="m-muted">${mEsc(V4R_BRANCHES[p.branch])}・到職第 ${mDayOf(p.joined)} 天（陪伴期 ${M_COMPANION_DAYS} 天）</span>
           <span>開發：${cls[1]}（夥伴 ${cls[0]}）・銷售：${salCls[1]}</span>
-          <div class="m-hero-nums"><div><b class="m-en">Lv.${p.level}</b><small>等級</small></div><div><b class="m-en">${p.exp}</b><small>經驗值</small></div><div><b class="m-en">${done}/${total}</b><small>完成任務</small></div><div><b class="m-en">${practice}</b><small>AI 對練</small></div></div>
+          <div class="m-hero-nums"><div><b class="m-en">Lv.${p.level}</b><small>等級</small></div><div><b class="m-en">${p.exp}</b><small>經驗值</small></div><div><b class="m-en">${done}</b><small>完成任務</small></div><div><b class="m-en">${practice}</b><small>AI 對練</small></div></div>
           <div class="m-rcard-attn">${attn.length ? mAttnTags(attn) : '<span class="m-attn is-ok">進度正常</span>'}</div></div>
         <div class="m-hero-radar">${mRadar(all6, 220)}<small>綜合能力</small></div></section>
-      ${mPanel('各路線進度', `<div class="m-route-bars">${p.routes.map(r => `<div><span>${r.label}</span><div class="m-bar"><i style="width:${r.total ? r.done / r.total * 100 : 0}%"></i></div><em class="m-en">${r.done}/${r.total}</em></div>`).join('')}</div>`)}
+      ${mPanel('各路線已完成任務', `<div class="m-route-bars">${p.routes.map(r => `<div><span>${r.label}</span><em class="m-en">${r.done} 個</em></div>`).join('')}</div>`)}
       ${(() => { const d1Total = Object.keys(M_BUILDINGS).length, d1Done = Math.min(d1Total, p.approvedSurveys || 0), pct = d1Total ? Math.round(d1Done / d1Total * 100) : 0; // 11/25：新人詳情顯示 D1 勘查進度
         return mPanel('D1 勘查進度', `<div class="m-route-bars"><div><span>已核可</span><div class="m-bar"><i style="width:${pct}%"></i></div><em class="m-en">${d1Done}/${d1Total}（${pct}%）</em></div></div><p class="m-muted">${d1Total && d1Done >= d1Total ? '🗺️ D1 大樓全部核可，已解鎖整張地圖' : '🔒 D1 大樓全部核可後才解鎖整張地圖'}</p>`); })()}`;
   } else if (tab === 'skills') {
@@ -289,9 +292,9 @@ function mRookieView() {
   } else if (tab === 'tasks') {
     const routeTitles = mRoutes();
     const log = p.live ? [...(mR(p.id, 'log', []) || []), ...(mLoad('managerLog', []) || []).filter(e => (e.rookie || 'self') === p.id)].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 60) : [];
-    const logType = { accepted: '派入任務庫', finished: '按完成', submitted: '送審', approved: '核可', returned: '退回', closed: '結束', cancelled: '取消', completed: '完成', 'report-synced': '行程資料表同步', assigned: '派發' };
+    const logType = { accepted: '派入任務庫', finished: '按完成', submitted: '送審', approved: '核可', returned: '退回', closed: '結束', cancelled: '取消', completed: '完成', 'report-synced': '行程資料表同步', assigned: '派發', expired: '失效' };
     const pooled = p.live ? (mVerify(p.id).accepted || {}) : {};
-    body = `<div class="m-grid3">${p.routes.map(r => mPanel(`${r.label} ${r.done}/${r.total}`, p.live ? `<ul class="m-list">${(routeTitles[r.key] || []).map(([id, title]) => { const d = r.rows.find(x => x.id === id)?.done; return `<li class="${d ? 'is-done' : ''}">${d ? '✅' : pooled[id] ? '📌' : '⏳'} ${mEsc(title)}${d ? '' : pooled[id] ? `<small class="m-muted">（任務庫・派入 ${mEsc(pooled[id])}）</small>` : '<small class="m-muted">（待派）</small>'}</li>`; }).join('')}</ul>` : `<div class="m-bar"><i style="width:${r.total ? r.done / r.total * 100 : 0}%"></i></div>`)).join('')}</div>
+    body = `<div class="m-grid3">${p.routes.map(r => mPanel(`${r.label}・已完成 ${r.done}`, p.live ? `<ul class="m-list">${(routeTitles[r.key] || []).map(([id, title]) => { const d = r.rows.find(x => x.id === id)?.done; return `<li class="${d ? 'is-done' : ''}">${d ? '✅' : pooled[id] ? '📌' : '⏳'} ${mEsc(title)}${d ? '' : pooled[id] ? `<small class="m-muted">（任務庫・派入 ${mEsc(pooled[id])}）</small>` : '<small class="m-muted">（待派）</small>'}</li>`; }).join('')}</ul>` : `<p class="m-muted">已完成 ${r.done} 個（示範數字）</p>`)).join('')}</div>
       ${p.live ? mPanel('紀錄', log.length ? `<table class="m-table"><thead><tr><th>時間</th><th>事件</th><th>任務</th><th>內容／獎勵</th></tr></thead><tbody>${log.map(e => `<tr><td>${mTime(e.at)}</td><td>${logType[e.type] || e.type}</td><td>${mEsc(e.title || '')}</td><td>${e.exp ? `+${e.exp} 經驗（${mEsc(e.abilities || '')}）` : mEsc(e.detail || e.feedback || '')}</td></tr>`).join('')}</tbody></table>` : mEmpty('還沒有任務紀錄。')) : ''}`;
   } else if (tab === 'practice') {
     const practice = p.live ? (mR(p.id, 'practice', []) || []).slice().reverse().slice(0, 30) : [];
@@ -315,7 +318,7 @@ function mAssignToday(state, member) {
   const created = state.tasks.filter(t => t.member === member && (t.created || '').slice(0, 10) === today && t.status !== 'cancelled');
   return {
     count: created.length,
-    exp: created.reduce((s, t) => s + (M_TIERS[t.tier]?.[1] || 0), 0),
+    exp: created.reduce((s, t) => s + mTaskExp(t), 0),
     active: state.tasks.filter(t => t.member === member && ['todo', 'review'].includes(t.status)).length
   };
 }
@@ -326,7 +329,7 @@ function mAssignView() {
   const scope = mScope();
   const scopeIds = scope.map(r => r.id);
   const list = state.tasks.filter(t => scopeIds.includes(t.member) && (filter === 'all' || t.status === filter)).slice().reverse();
-  const skillOptions = sel => `<option value="">（不選）</option>${Object.entries(V4C_SKILLS).map(([gk, g]) => `<optgroup label="${g.label}">${Object.entries(g.items).map(([k, n]) => `<option value="${gk}:${k}" ${sel === `${gk}:${k}` ? 'selected' : ''}>${n}</option>`).join('')}</optgroup>`).join('')}`;
+  const skillOptions = sel => `<option value="">（不選）</option>${Object.entries(V4C_SKILLS).map(([gk, g]) => `<optgroup label="${g.label}">${Object.entries(g.items).map(([k, n]) => `<option value="${gk}:${k}" ${sel === `${gk}:${k}` ? 'selected' : ''}>${n}（${g.label}）</option>`).join('')}</optgroup>`).join('')}`;
   const abilityRow = (i, w, sel = '') => `<div class="m-ability-row"><select name="ability${i}">${skillOptions(sel)}</select><input type="number" name="weight${i}" min="0" max="100" step="10" value="${w}"><span>%</span></div>`;
   const counts = Object.fromEntries(['todo', 'review', 'done', 'expired', 'cancelled'].map(k => [k, state.tasks.filter(t => scopeIds.includes(t.member) && t.status === k).length]));
   return mTitle('派發任務', `派發後直接進新人的任務庫，新人不能拒絕。每位新人每天最多 ${limits.perDay} 件、經驗合計 ${limits.expPerDay}、進行中最多 ${limits.active} 件。完成後發經驗＋你設定的金幣。`) + mBranchPicker()
@@ -342,14 +345,14 @@ function mAssignView() {
             <label class="m-check"><input type="radio" name="verify" value="report">📊 日報表：新人按「完成」後，比對行程資料表</label></fieldset>
           <div class="m-report-rule" hidden><fieldset class="m-field"><legend>行程（任一筆都算）</legend>${v4cTripPickerHTML('reportTrips')}</fieldset>
             <label class="m-field">累計幾筆算完成<input type="number" name="reportMin" min="1" max="99" value="1"></label></div>
-          <div class="m-form-row"><label class="m-field">難度<select name="tier">${Object.entries(M_TIERS).map(([k, [n, e]]) => `<option value="${k}" ${k === 'S' ? 'selected' : ''}>${n}（+${e} 經驗）</option>`).join('')}</select></label>
-          <label class="m-field">金幣（0～${limits.coinMax || 500}）<input type="number" name="coins" required min="0" max="${limits.coinMax || 500}" step="10" value="100"></label></div>
+          <div class="m-form-row"><label class="m-field">難度<select name="tier">${Object.entries(M_TIERS).map(([k, [n]]) => `<option value="${k}" ${k === 'S' ? 'selected' : ''}>${n}（+${mTierExp(k)} 經驗）</option>`).join('')}</select></label>
+          <label class="m-field">金幣（0～${limits.coinMax || 500}）<input type="number" name="coins" required min="0" max="${limits.coinMax || 500}" step="10" value="${Math.min(100, limits.coinMax ?? 500)}"></label></div>
           <fieldset class="m-field"><legend>成長能力（依任務類型預設，可改；最多 3 項，合計 100%）</legend>${abilityRow(1, 100, M_CATEGORY_ABILITY[M_CATEGORIES[0]])}${abilityRow(2, 0)}${abilityRow(3, 0)}</fieldset>
         <div class="m-actions"><button type="submit" class="m-btn-gold">派發</button></div></form>`)
     + mPanel('任務清單', `<div class="m-filters">${[['todo', '進行中'], ['review', '待確認／待審'], ['done', '已完成'], ['expired', '已失效'], ['cancelled', '已取消'], ['all', '全部']].map(([k, l]) => `<button type="button" data-filter="${k}" aria-pressed="${k === filter}">${l}${counts[k] !== undefined ? ` ${counts[k]}` : ''}</button>`).join('')}</div>
         ${list.length ? `<div class="m-inbox">${list.map(t => `<details class="m-inbox-item" data-kind="assign" data-id="${t.id}" data-rid="${t.member}"><summary><span class="m-tag ${t.status === 'done' ? 'is-teal' : t.status === 'review' ? 'is-gold' : ''}">${M_ASSIGN_STATUS[t.status]}</span><b>${mEsc(mNameOf(t.member))}</b><span class="m-inbox-title">${mEsc(t.title)}</span><small>${t.due ? '期限 ' + mEsc(t.due) : ''}</small></summary>
           <div class="m-inbox-body">${t.detail ? `<p class="m-muted">詳細描述：${mEsc(t.detail)}</p>` : ''}<p class="m-muted">完成條件：${mEsc(t.description)}</p>
-          <p class="m-muted">${t.verify === 'report' ? `📊 日報表：${mEsc(v4cRuleText(t.reportTrips, t.reportMin))}${t.status === 'review' ? '（新人已按完成，等行程資料表比對）' : ''}` : '👑 店長審核'}・難度${M_TIERS[t.tier]?.[0] || ''}（+${M_TIERS[t.tier]?.[1] || 0} 經驗）${Number(t.coins) > 0 ? `・🪙 ${t.coins}` : ''}${t.abilities?.length ? `・${t.abilities.map(([, k, w]) => `${mSkillName(k)} ${Math.round(w * 100)}%`).join('、')}` : ''}${t.rewarded ? '・已入帳' : ''}</p>
+          <p class="m-muted">${t.verify === 'report' ? `📊 日報表：${mEsc(v4cRuleText(t.reportTrips, t.reportMin))}${t.status === 'review' ? '（新人已按完成，等行程資料表比對）' : ''}` : '👑 店長審核'}・難度${M_TIERS[t.tier]?.[0] || ''}（+${mTaskExp(t)} 經驗）${Number(t.coins) > 0 ? `・🪙 ${t.coins}` : ''}${t.abilities?.length ? `・${t.abilities.map(([, k, w]) => `${mSkillName(k)} ${Math.round(w * 100)}%`).join('、')}` : ''}${t.rewarded ? '・已入帳' : t.status === 'done' ? '・待新人領取' : ''}</p>
           ${t.report ? `<pre class="m-content">${mEsc(t.report)}</pre>` : ''}${t.feedback ? `<p class="m-muted">回饋：${mEsc(t.feedback)}</p>` : ''}
           ${['todo', 'review'].includes(t.status) ? (mCanCancel(t) ? '<div class="m-actions"><button type="button" class="m-btn-ghost" data-act="cancel">取消任務</button></div>' : '<p class="m-muted">只有派發的人可以取消這個任務。</p>') : ''}</div></details>`).join('')}</div>` : mEmpty('沒有這類任務。')}`);
 }
@@ -384,6 +387,16 @@ function mSyncView() {
   </div>`;
 }
 
+/* ---------- 12/7：派發任務過了期限還沒完成 → 已失效（正式版由後端排程處理） ---------- */
+function mSweepExpired() {
+  const s = mLoad('assign', null);
+  if (!s || s.version !== 1) return;
+  const today = mToday();
+  let changed = false;
+  for (const t of s.tasks) if ((t.status === 'todo' || (t.status === 'review' && t.verify === 'report')) && t.due && t.due < today) { t.status = 'expired'; changed = true; mLog(t.member, { type: 'expired', source: 'assign', taskId: t.id, title: t.title }); }
+  if (changed) mSave('assign', s);
+}
+
 /* ---------- 動作 ---------- */
 function mAct(card, act) {
   const kind = card.dataset.kind, id = card.dataset.id, rid = card.dataset.rid;
@@ -397,7 +410,7 @@ function mAct(card, act) {
   }
   if (kind === 'verify') {
     const v = mVerify(rid); const r = v.reviews[id]; if (!r || r.status !== 'pending') return;
-    if (act === 'approve') { r.status = 'approved'; r.approvedAt = new Date().toISOString(); mLog(rid, { type: 'approved', source: 'system', taskId: id, title: r.title }); mToast(`已核可「${r.title}」，新人 APP 會自動發獎勵`); }
+    if (act === 'approve') { r.status = 'approved'; r.approvedAt = new Date().toISOString(); mLog(rid, { type: 'approved', source: 'system', taskId: id, title: r.title }); mToast(`已核可「${r.title}」，新人回 APP 點「領取獎勵」後發放`); }
     else {
       // 11/25：不設退回上限，退回後一律可修改重送
       r.returnCount = (r.returnCount || 0) + 1; r.feedback = feedback.slice(0, 500);
@@ -428,7 +441,7 @@ function mAct(card, act) {
     mSave('assign', s);
   } else if (kind === 'survey') {
     const s = mSurveys(rid); const rec = (s.records || []).find(x => x.id === id); if (!rec || rec.status !== 'pending') return;
-    Object.assign(rec, { status: act === 'approve' ? 'approved' : 'returned', feedback: act === 'approve' ? '' : feedback.slice(0, 500), revision: rec.revision + 1 });
+    Object.assign(rec, { status: act === 'approve' ? 'approved' : 'returned', feedback: act === 'approve' ? '' : feedback.slice(0, 500), revision: (rec.revision || 1) + 1 });
     mW(rid, 'surveys', s);
     mLog(rid, { type: act === 'approve' ? 'approved' : 'returned', source: 'system', taskId: 'dev_m_01', title: `社區勘查・${M_BUILDINGS[rec.building] || rec.building}`, feedback });
     mToast(act === 'approve' ? `已核可「${M_BUILDINGS[rec.building] || rec.building}」，新人可開寶箱` : '已退回社區勘查');
@@ -478,9 +491,10 @@ function mSubmitAssign(form) {
   const total = abilities.reduce((s, [, w]) => s + w, 0);
   if (!abilities.length) { mToast('請至少選 1 項成長能力'); return; }
   if (new Set(abilities.map(([a]) => a)).size !== abilities.length) { mToast('成長能力不可重複'); return; }
+  if (abilities.some(([, w]) => w % 10)) { mToast('能力比例以 10% 為單位'); return; }
   if (total !== 100) { mToast(`能力權重合計需為 100%（目前 ${total}%）`); return; }
   const s = mAssign();
-  const exp = M_TIERS[tier][1];
+  const exp = mTierExp(tier);
   for (const member of members) {
     const u = mAssignToday(s, member), name = mNameOf(member);
     if (u.count + 1 > limits.perDay) { mToast(`${name} 今天已派 ${u.count} 件，已達每日上限 ${limits.perDay} 件`); return; }
@@ -545,7 +559,7 @@ function mBindView(main) {
 /* ---------- 重置 Demo（清除這台瀏覽器的所有新星資料） ---------- */
 function mResetDemo() {
   if (!confirm('重置 Demo 會清除這台瀏覽器裡新人 APP（所有新人）、店長後台與 PM 後台的所有資料（測驗、任務、日報、夥伴、紀錄、內容變更），回到全新狀態。確定要重置嗎？')) return;
-  Object.keys(localStorage).filter(k => k.startsWith('sinyi-') && k !== 'sinyi-v4-reset-at').forEach(k => localStorage.removeItem(k));
+  Object.keys(localStorage).filter(k => k.startsWith('sinyi-') && !['sinyi-v4-reset-at', 'sinyi-v4-admin-role', 'sinyi-v4-pm-view'].includes(k)).forEach(k => localStorage.removeItem(k));
   try { sessionStorage.clear(); } catch { /* 略過 */ }
   // 通知已開著的新人 APP 分頁停止寫入並重新載入
   localStorage.setItem('sinyi-v4-reset-at', new Date().toISOString());
@@ -564,18 +578,20 @@ function mRenderViewer() {
 const M_VIEWS = { overview: mOverview, reviews: mReviews, rookie: mRookieView, assign: mAssignView, sync: mSyncView };
 const M_VIEW_ALIAS = { abilities: 'rookie', surveys: 'reviews', reports: 'sync' };
 function mRender() {
+  mSweepExpired();
   const main = document.getElementById('m-main');
   main.innerHTML = M_VIEWS[mView]();
   mBindView(main);
   const p = mPending();
-  document.querySelectorAll('[data-count]').forEach(el => { const n = p[el.dataset.count]; el.textContent = n || ''; el.hidden = !n; });
+  document.querySelectorAll('[data-count]').forEach(el => { if (!(el.dataset.count in p)) return; const n = p[el.dataset.count]; el.textContent = n || ''; el.hidden = !n; });
   const scope = document.getElementById('m-scope-name');
   if (scope) scope.textContent = mScopeName();
 }
 function mGo(view) {
   view = M_VIEW_ALIAS[view] || view;
-  if (!M_VIEWS[view]) return;
+  if (!M_VIEWS[view]) return false;
   mView = view;
+  if (window.V4_ADMIN) { mRender(); return true; } // 合併後台：導覽與網址由 admin.js 處理
   document.querySelectorAll('.m-side [data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   history.replaceState(null, '', '#' + view);
   mRender();
@@ -583,6 +599,7 @@ function mGo(view) {
   window.scrollTo({ top: 0 });
 }
 
+if (!window.V4_ADMIN) {
 document.querySelectorAll('.m-side [data-view]').forEach(b => b.addEventListener('click', () => mGo(b.dataset.view)));
 document.getElementById('m-reset')?.addEventListener('click', mResetDemo);
 document.getElementById('m-viewer')?.addEventListener('change', e => { mSave('viewer', { key: e.target.value }); mRender(); });
@@ -594,3 +611,4 @@ window.addEventListener('storage', e => {
   mRender();
 });
 mGo(M_VIEWS[M_VIEW_ALIAS[location.hash.slice(1)] || location.hash.slice(1)] ? location.hash.slice(1) : 'overview');
+}

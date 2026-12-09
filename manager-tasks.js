@@ -68,11 +68,8 @@ function setupManagerTasks(){
   /* 11/24：店長後台只在 Web（manager.html），APP 不再放店長入口 */const memberEntry=document.createElement('button');memberEntry.textContent='業務指派任務';
   memberEntry.onclick=()=>{
     closeTestAdmin();
+    if(typeof v4JournalOpen==='function'){v4JournalOpen('assigned');return;}
     switchTab('tab-tasks');
-    const panel=document.querySelector('.mt-member-panel');
-    const disclosure=panel?.closest('.v4-journal-panel');
-    if(disclosure) disclosure.open=true;
-    (disclosure || panel)?.scrollIntoView({block:'start'});
   };
   document.getElementById('formal-feature-links').appendChild(memberEntry);
   const panel=document.createElement('section');panel.className='mt-member-panel';panel.innerHTML=`<div class="mt-section-head"><div><small>店長派發</small><h3>店長派發任務</h3></div><span id="mt-pending-count"></span></div><details class="mt-preview"><summary>切換業務預覽</summary><label>目前查看的業務<select id="mt-member-preview"></select></label><p>僅供本機測試，並非登入或權限切換。</p></details><div id="mt-member-list"></div>`;document.getElementById('tasks-hero-card').after(panel);const direct=document.createElement('button');direct.className='ff-manager-entry';direct.textContent='店長任務';direct.setAttribute('aria-label','開啟店長任務後臺');direct.onclick=managerOpen;document.querySelector('.ta-entry').prepend(direct);

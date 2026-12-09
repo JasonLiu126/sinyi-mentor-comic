@@ -962,3 +962,350 @@ body:has(#modal-change-route:not(.hidden)) #custom-toast { visibility: hidden; }
   #squad-splash, #squad-splash.is-leaving, .squad-found-art img { animation: none !important; }
   .squad-entry-button { transition: none; }
 }
+
+/* 12/7 PO 決議：抽 IP 第一階段不做，顯示即將開放 */
+.squad-city-draw.is-soon .squad-city-draw-art { filter: grayscale(.85) brightness(.9); }
+.squad-city-draw.is-soon strong { flex-direction: column; gap: 0; background: #e8e1cf; }
+.squad-city-soon { font-size: 11px; font-weight: 800; color: #5b5547; }
+/* 12/7 試做：主城任務列優先顯示店長指派 */
+.squad-city-quest.is-assigned #squad-city-quest-title { color: #b3262d; }
+.squad-city-quest.is-assigned .squad-city-quest-progress { background: #ffe0dc; color: #8f1d23; }
+/* 12/7 PO 決議：小學堂第一階段不做，學院頁只留 AI 對練，隱藏切換列 */
+#v4-academy-tabs { display: none !important; }
+
+/* 12/7 PO：主線 01 進行中時社區勘查內容是隱藏的，整個收合區一起不顯示（避免展開是空的） */
+.v4-journal-panel:has(> #fl-community-task[hidden]) { display: none; }
+
+/* 12/8 PO：拿掉主城「尋路者公會／萬境城」招牌（標題只留給螢幕報讀） */
+.squad-city-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; margin: -1px; }
+.squad-city-sr:focus { outline: none; }
+
+/* 12/8 PO：主城「公會告示板」—有未讀通知時掛在主城上方，點了開通知中心 */
+.squad-notice-board {
+  position: relative; justify-self: center; margin-top: 10px;
+  width: min(300px, calc(100% - 24px)); padding: 16px 16px 11px;
+  display: grid; gap: 5px; text-align: left; cursor: pointer;
+  background: var(--entry-paper, #fff7de); color: var(--entry-ink, #13243b);
+  border: 3px solid var(--entry-ink, #13243b); border-radius: 6px;
+  box-shadow: 5px 6px 0 var(--entry-ink, #13243b);
+  transform: rotate(-1.5deg);
+  animation: sq-notice-in 420ms cubic-bezier(.2,1.4,.4,1) both;
+}
+.squad-notice-board[hidden] { display: none; }
+.squad-notice-board:hover, .squad-notice-board:focus-visible { transform: rotate(0deg) scale(1.02); outline: none; }
+.squad-notice-board:focus-visible { box-shadow: 5px 6px 0 var(--entry-ink, #13243b), 0 0 0 4px #ffd36c; }
+.squad-notice-pin {
+  position: absolute; top: -9px; left: 50%; width: 18px; height: 18px; margin-left: -9px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #ff8a80, #d32f2f 60%, #7f1d1d);
+  border: 2px solid var(--entry-ink, #13243b);
+}
+.squad-notice-kicker {
+  justify-self: start; display: inline-flex; align-items: center; gap: 6px;
+  padding: 2px 9px; background: #1a5460; color: #fff1cb; border: 2px solid var(--entry-ink, #13243b);
+  font-size: 12px; font-weight: 900; letter-spacing: .06em;
+}
+.squad-notice-kicker b { background: #e53935; color: #fff; border-radius: 999px; padding: 0 7px; font-size: 11px; letter-spacing: 0; }
+.squad-notice-line { display: flex; gap: 7px; align-items: flex-start; }
+.squad-notice-line > span { font-size: 20px; line-height: 1.2; }
+.squad-notice-line strong {
+  font-size: 15px; font-weight: 900; line-height: 1.35;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.squad-notice-more { justify-self: end; font-size: 12px; font-weight: 800; color: #1a5460; }
+.squad-notice-board[data-type="returned"] .squad-notice-kicker,
+.squad-notice-board[data-type="closed"] .squad-notice-kicker { background: #9f2a2a; }
+@keyframes sq-notice-in { from { opacity: 0; transform: translateY(-14px) rotate(-6deg); } }
+@media (prefers-reduced-motion: reduce) { .squad-notice-board { animation: none; } }
+/* 告示板一直顯示：沒有新消息時淡一點、不晃 */
+.squad-notice-board.is-quiet { animation: none; background: #f3ecd8; }
+.squad-notice-board.is-quiet .squad-notice-line strong { color: #4b5563; font-weight: 800; }
+.squad-notice-board.is-quiet .squad-notice-more { color: #6b7280; }
+.squad-notice-kicker b:empty { display: none; }
+/* 12/8 PO：鈴鐺拿掉後，右上金幣／票券跟左邊人物卡一樣大（144×53） */
+#app-shell.v4-lobby-mode .v4-hud-wallet {
+  min-width: 144px; min-height: 53px; padding: 6px 8px; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: space-around; gap: 6px;
+}
+#app-shell.v4-lobby-mode #v4-hud .v4-chip { font-size: 16px; gap: 4px; }
+#app-shell.v4-lobby-mode #v4-hud .v4-chip svg { width: 19px; height: 19px; }
+#app-shell.v4-lobby-mode #v4-hud .v4-chip + .v4-chip { padding-inline-start: 7px; }
+
+/* 12/8 左上人物卡文字放大，對齊右上錢包（16px）的視覺比例 */
+#app-shell.v4-lobby-mode #v4-hud-name { font-size: 17px; line-height: 1.2; }
+#app-shell.v4-lobby-mode #v4-hud .v4-hud-lv { font-size: 12px; line-height: 1.35; padding: 0 5px; }
+#app-shell.v4-lobby-mode #v4-hud .v4-expbar { height: 8px; }
+#app-shell.v4-lobby-mode #v4-hud .v4-hud-name { gap: 4px; }
+#app-shell.v4-lobby-mode .v4-hud-wallet { min-height: 55px; }
+
+/* ================= 12/8 冒險日誌：系統任務／店長指派分頁 ================= */
+#tab-tasks #v4-journal-tabs {
+  display: grid; grid-template-columns: 1fr 1fr; overflow: hidden;
+  border: 2px solid var(--journal-ink); border-radius: 10px;
+  background: #132f50; box-shadow: 2px 3px var(--journal-ink);
+}
+#v4-journal-tabs button {
+  display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px;
+  border: 0; background: transparent; color: #f3f8ff;
+  font-family: var(--sq-font); font-size: 18px; font-weight: 900; cursor: pointer;
+}
+#v4-journal-tabs button + button { border-left: 2px solid var(--journal-ink); }
+#v4-journal-tabs button[aria-selected="true"] { background: var(--journal-gold); color: var(--journal-ink); }
+#v4-journal-tabs button:focus-visible { outline: 3px solid #fff; outline-offset: -5px; }
+.v4-jtab-count {
+  min-width: 22px; height: 22px; padding: 0 6px; border: 2px solid var(--journal-ink); border-radius: 11px;
+  background: #d8343f; color: #fff; font-family: var(--sq-font); font-size: 13px; line-height: 18px; text-align: center;
+}
+#tab-tasks[data-pane="assigned"] .v4-pane-system,
+#tab-tasks:not([data-pane="assigned"]) .v4-pane-assigned { display: none !important; }
+
+/* 路線按鈕：上排開發／銷售／共通＋夥伴，下排類型 */
+#tab-tasks #v4-route-switch > button.v4-route-btn {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; min-height: 52px;
+}
+.v4-route-btn small {
+  display: inline-flex; align-items: center; gap: 4px;
+  color: #bcd3ea; font-size: 12px; font-weight: 900; line-height: 1.1;
+}
+.v4-route-btn small::before {
+  content: ""; width: 9px; height: 9px; border: 1.5px solid var(--journal-ink); border-radius: 50%; background: var(--lane);
+}
+.v4-route-btn.is-dev { --lane: #2fae8c; }
+.v4-route-btn.is-sal { --lane: #f08a4b; }
+.v4-route-btn.is-com { --lane: #d5dde8; }
+.v4-route-btn b { font-size: clamp(12px, 3.5vw, 15px); font-weight: 900; line-height: 1.15; }
+#tab-tasks #v4-route-switch > button[aria-pressed="true"] small { color: var(--journal-ink); }
+
+/* 系統任務頁的區塊（取代原本的摺疊區） */
+#tab-tasks #tasks-hero-card + .v4-journal-block,
+#tab-tasks .v4-journal-block.is-queue { margin-top: 16px; }
+.v4-journal-block-title {
+  margin: 0 2px 7px; color: #fff3d4; font-size: 16px; font-weight: 900; text-shadow: 1px 1px var(--journal-ink);
+}
+#tab-tasks:not([data-route="dev"]) .v4-journal-block.is-survey,
+#tab-tasks[data-hero-map="1"] .v4-journal-block.is-survey,
+.v4-journal-block.is-survey:has(> #fl-community-task[hidden]) { display: none; }
+.v4-journal-landmarks { font-weight: 900; color: var(--journal-teal) !important; }
+#tab-tasks .v4-journal-block #v4-report-card {
+  padding: 9px 12px; background: #142740; border: 1px solid #426187; box-shadow: none !important;
+}
+.v4-journal-block #v4-report-card :is(small, b) { display: none; }
+.v4-journal-block #v4-report-card p { font-size: 13px; line-height: 1.45; }
+
+/* 店長指派頁 */
+#v4-assigned-pane .mt-member-panel { padding: 0 !important; border: 0 !important; background: transparent !important; box-shadow: none !important; }
+#v4-assigned-pane :is(.mt-section-head, .mt-preview) { display: none !important; }
+#v4-assigned-pane .mt-card-top small { display: none; }
+#v4-assigned-pane .mt-card-top { display: flex; flex-wrap: wrap; align-items: center; gap: 5px; }
+.v4-assign-group { margin: 14px 2px 7px; color: #fff3d4; font-size: 16px; font-weight: 900; text-shadow: 1px 1px var(--journal-ink); }
+#mt-member-list > .v4-assign-group:first-child { margin-top: 2px; }
+.v4-atags { display: inline-flex; flex-wrap: wrap; gap: 4px; }
+.v4-atag {
+  padding: 2px 7px; border: 1px solid #9fb6d6; border-radius: 5px;
+  background: #e3edfb; color: var(--journal-ink); font-size: 12px; font-weight: 900; line-height: 1.3;
+}
+.v4-atag.is-cat { border-color: #8cc3b7; background: #dcf5e9; color: #1d544d; }
+.v4-atag.is-soon { border-color: #e0b04e; background: #ffe6a6; color: #6b4300; }
+.v4-atag:is(.is-late, .is-returned) { border-color: #e08a8f; background: #fde1e1; color: #9b1c24; }
+#v4-assigned-pane .mt-card.is-returned { outline: 3px solid #d8343f; outline-offset: -1px; }
+.v4-assign-ended {
+  margin-top: 14px; border: 2px solid var(--journal-ink); border-radius: 10px;
+  background: #19345a; box-shadow: 3px 3px var(--journal-ink);
+}
+.v4-assign-ended > summary {
+  display: flex; align-items: center; justify-content: space-between; min-height: 45px; padding: 8px 12px;
+  list-style: none; color: #fff3d4; font-size: 15px; font-weight: 900; cursor: pointer;
+}
+.v4-assign-ended > summary::-webkit-details-marker { display: none; }
+.v4-assign-ended[open] > summary .v4-journal-indicator::after { content: "−"; }
+.v4-assign-ended > .mt-card { margin: 0 8px 8px; }
+#tab-tasks #v4-assigned-pane .mt-card {
+  padding: 12px; border: 2px solid var(--journal-ink) !important; border-radius: 10px !important;
+  background: var(--journal-paper) !important; color: var(--journal-ink) !important; box-shadow: 3px 3px var(--journal-ink) !important;
+}
+#tab-tasks #v4-assigned-pane .mt-card + .mt-card { margin-top: 10px; }
+#tab-tasks #v4-assigned-pane .mt-card :is(h4, p, small, span, summary, label, b) { color: var(--journal-ink) !important; }
+#tab-tasks #v4-assigned-pane .mt-card h4 { font-size: 17px; font-weight: 900; line-height: 1.3; }
+#tab-tasks #v4-assigned-pane .mt-card .mt-description, #tab-tasks #v4-assigned-pane .mt-card .mt-meta { color: #294463 !important; }
+#tab-tasks #v4-assigned-pane .mt-card .mt-status {
+  padding: 2px 7px; border: 1px solid var(--journal-ink); border-radius: 5px; background: #fff; font-size: 12px; font-weight: 900;
+}
+#tab-tasks #v4-assigned-pane .mt-card .mt-record { border: 1px solid #d7b466; background: #fff3cf; }
+#tab-tasks #v4-assigned-pane .mt-card.is-returned .mt-record { border-color: #e08a8f; background: #fde1e1; }
+#tab-tasks #v4-assigned-pane .v4-atag { color: var(--journal-ink) !important; }
+#tab-tasks #v4-assigned-pane .v4-atag.is-cat { color: #1d544d !important; }
+#tab-tasks #v4-assigned-pane .v4-atag.is-soon { color: #6b4300 !important; }
+#tab-tasks #v4-assigned-pane .v4-atag:is(.is-late, .is-returned) { color: #9b1c24 !important; }
+#tab-tasks #v4-assigned-pane .mt-empty { color: #f3f8ff !important; padding: 8px 2px; }
+
+/* ================= 12/8 冒險日誌簡化 ================= */
+/* 路線：底線小切換＋右邊夥伴・類型 */
+#tab-tasks #v4-route-switch {
+  display: flex !important; align-items: flex-end; gap: 18px; padding: 0 4px !important;
+  border: 0 !important; border-bottom: 2px solid rgba(255, 243, 212, .35) !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important;
+}
+#tab-tasks #v4-route-switch > button.v4-route-btn {
+  display: block; flex: none; min-height: 0; margin-bottom: -2px; padding: 6px 2px 7px !important;
+  border: 0 !important; border-bottom: 3px solid transparent !important; border-radius: 0 !important;
+  background: transparent !important; box-shadow: none !important;
+  color: #c9daef !important; font-family: var(--sq-font); font-size: 16px !important; font-weight: 900;
+}
+#tab-tasks #v4-route-switch > button.v4-route-btn[aria-pressed="true"] {
+  background: transparent !important; color: var(--journal-gold) !important; border-bottom-color: var(--journal-gold) !important;
+}
+#v4-route-caption {
+  margin-left: auto; padding-bottom: 8px; min-width: 0;
+  color: #dfe9f6; font-size: 13px; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+#tab-tasks #v4-chapters { display: none !important; }
+
+/* 主任務卡 */
+#tab-tasks #tasks-hero-card { gap: 8px; margin-top: 14px; }
+#tab-tasks #tasks-hero-card .v4-journal-mission-top { min-height: 0; flex-wrap: wrap; gap: 6px; }
+.v4-journal-progress { color: #8a2531; font-size: 14px; font-weight: 900; }
+.v4-journal-reward-line { margin-left: auto; color: #4a5f7c; font-size: 13px; font-weight: 800; }
+#tab-tasks #tasks-hero-card .v4-journal-landmarks { color: var(--journal-teal) !important; font-size: 14px; font-weight: 800; }
+
+/* 接下來：每列只留名稱＋狀態 */
+#tab-tasks .v4-strip-body small { display: none !important; }
+#tab-tasks .v4-strip {
+  align-items: center; min-height: 50px; padding: 10px 12px; cursor: pointer;
+  border-width: 2px; border-radius: 9px; box-shadow: 2px 2px var(--journal-ink);
+}
+#tab-tasks .v4-strip-body b { font-size: 15px; line-height: 1.35; }
+#tab-tasks .v4-strip.is-locked { cursor: default; background: #e9eef7; }
+#tab-tasks .v4-strip :is(.v4-lock, .v4-stamp-done) {
+  flex: none; padding: 0; border: 0; background: none; box-shadow: none; transform: none;
+  color: #6a7d98; font-size: 13px; font-weight: 800;
+}
+#tab-tasks .v4-strip-btn.is-status {
+  flex: none; padding: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important;
+  color: #6a7d98 !important; font-size: 13px !important; font-weight: 800; pointer-events: none;
+}
+#tab-tasks .v4-strip-btn.is-status.is-returned { color: #b3202c !important; }
+#tab-tasks .v4-strip-btn:not(.is-status) { flex: none; padding: 6px 12px; font-size: 14px; }
+
+/* 行程資料表：底部一行灰字 */
+#tab-tasks .v4-journal-block.is-report { margin-top: 14px; }
+#tab-tasks .v4-journal-block #v4-report-card {
+  padding: 0 4px !important; border: 0 !important; background: transparent !important;
+}
+.v4-journal-block #v4-report-card p:last-child:not(:first-of-type) { display: none; }
+.v4-journal-block #v4-report-card p:first-of-type { color: #c9daef !important; font-size: 12px; }
+.v4-journal-block #v4-report-card p:first-of-type::before { content: "行程資料表："; }
+
+/* 店長指派卡：狀態看分組標題，不再重複顯示狀態膠囊與期限文字 */
+#tab-tasks #v4-assigned-pane .mt-card .mt-status,
+#tab-tasks #v4-assigned-pane .mt-card .mt-meta { display: none !important; }
+#tab-tasks #v4-assigned-pane .mt-card .v4-assign-meta { color: #4a5f7c !important; font-size: 13px; }
+#v4-assigned-pane .mt-card-top { justify-content: flex-start; }
+#tab-tasks[data-pane="assigned"] #v4-route-switch { display: none !important; }
+
+/* 12/8 任務頁字級統一：標題 20／內容 16／補充 14 */
+#tab-tasks #tasks-hero-card h3 { font-size: 20px !important; line-height: 1.3; }
+.v4-journal-progress, .v4-journal-reward-line, #tab-tasks .v4-journal-status { font-size: 14px; }
+#tab-tasks #tasks-hero-card .v4-journal-landmarks { font-size: 14px; }
+#tab-tasks #tasks-hero-card .v4-journal-start { min-height: 44px; font-size: 16px !important; }
+#tab-tasks .v4-strip-body b { font-size: 16px; }
+#tab-tasks .v4-strip :is(.v4-lock, .v4-stamp-done), #tab-tasks .v4-strip-btn.is-status { font-size: 14px !important; }
+#tab-tasks .v4-strip-btn:not(.is-status) { font-size: 15px; }
+#v4-route-caption { font-size: 14px; }
+.v4-journal-block #v4-report-card p:first-of-type { font-size: 14px; }
+#tab-tasks #v4-route-switch > button:focus:not(:focus-visible) { outline: none; box-shadow: none !important; }
+
+/* ================= 12/8 系統任務＝進行中任務清單 ================= */
+#tab-tasks :is(#v4-route-switch, #v4-chapters, #tasks-hero-card, #tasks-slots-container, .v4-journal-block.is-survey) { display: none !important; }
+#tab-tasks .v4-journal-block.is-queue { margin-top: 16px; }
+#tab-tasks .is-queue .v4-journal-block-title { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 16px; }
+#tab-tasks .is-queue .v4-journal-block-title span { color: var(--journal-gold); }
+#tab-tasks .is-queue .v4-journal-block-title small { flex-basis: 100%; color: #c9daef; font-size: 14px; font-weight: 700; text-shadow: none; }
+#v4-quest-filter { display: flex; gap: 6px; margin: 4px 0 12px; overflow-x: auto; }
+#v4-quest-filter button {
+  flex: none; padding: 6px 12px; border: 2px solid var(--journal-ink); border-radius: 999px;
+  background: #19345a; color: #e8f0fb; font-size: 14px; font-weight: 900; cursor: pointer;
+}
+#v4-quest-filter button span { opacity: .75; }
+#v4-quest-filter button[aria-pressed="true"] { background: var(--journal-gold); color: var(--journal-ink); }
+#v4-quest-filter button:disabled { opacity: .45; cursor: default; }
+#v4-quest-list { display: grid; gap: 10px; }
+.v4-quest {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "route state" "title state" "meta state";
+  align-items: center; gap: 3px 10px; width: 100%; padding: 12px 12px 12px 16px; text-align: left; cursor: pointer;
+  border: 2px solid var(--journal-ink); border-radius: 10px; background: var(--journal-paper); color: var(--journal-ink);
+  box-shadow: 3px 3px var(--journal-ink);
+}
+.v4-quest::before { content: ""; position: absolute; inset: 8px auto 8px 6px; width: 4px; border-radius: 2px; background: var(--lane); }
+.v4-quest.is-dev { --lane: #2fae8c; } .v4-quest.is-sal { --lane: #f08a4b; } .v4-quest.is-com { --lane: #8aa0bd; }
+.v4-quest-route { grid-area: route; color: #4a5f7c; font-size: 14px; font-weight: 800; }
+.v4-quest-title { grid-area: title; font-size: 16px; font-weight: 900; line-height: 1.35; }
+.v4-quest-meta { grid-area: meta; color: #4a5f7c; font-size: 14px; font-weight: 700; }
+.v4-quest-go, .v4-quest-state { grid-area: state; white-space: nowrap; font-size: 14px; font-weight: 900; }
+.v4-quest-go { padding: 7px 12px; border: 2px solid var(--journal-ink); border-radius: 8px; background: linear-gradient(#ffea99, #ffc754); box-shadow: 2px 2px var(--journal-ink); }
+.v4-quest-state { color: #6a7d98; }
+.v4-quest-state.is-returned { color: #b3202c; }
+.v4-quest.is-returned { outline: 3px solid #d8343f; outline-offset: -1px; }
+.v4-quest:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+.v4-quest { grid-template-areas: "route state" "title title" "meta meta"; align-items: center; white-space: normal; }
+.v4-quest-title, .v4-quest-meta { white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
+.v4-quest-go { padding: 5px 12px; }
+
+/* ---------- 12/8 任務詳情：漫畫風（路線色帶標頭＋米白紙內容；標籤 14／內文 16） ---------- */
+#modal-task-action > .v4-quest-modal.v4-detail {
+  --d-ink: #132440; --d-paper: #fff7dd; --d-gold: #ffda74; --d-lane: #2fae8c; --d-lane-dark: #17594c;
+  padding: 0 !important; background: var(--d-paper) !important; color: var(--d-ink) !important;
+  border: 3px solid var(--d-ink) !important; border-radius: 14px !important; box-shadow: 0 0 0 1px #f0b653, 6px 7px 0 #0c1829 !important; overflow-x: hidden;
+}
+#modal-task-action > .v4-detail[data-lane="sal"] { --d-lane: #f08a4b; --d-lane-dark: #8a3d12; }
+#modal-task-action > .v4-detail[data-lane="com"] { --d-lane: #6d84a8; --d-lane-dark: #2c3d5c; }
+.v4-detail #v4-task-meta, .v4-detail > p.text-xs, .v4-detail #modal-task-tag { display: none !important; }
+#modal-task-action > .v4-detail > .v4-modal-close {
+  position: sticky !important; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 12px;
+  margin: 0 !important; padding: 14px 14px 14px 18px !important; border: 0 !important; border-bottom: 3px solid var(--d-ink) !important; border-radius: 0 !important; box-shadow: none !important;
+  background: radial-gradient(circle, #ffffff30 1px, transparent 1.4px) 100% 0 / 7px 7px, linear-gradient(118deg, var(--d-lane-dark) 35%, var(--d-lane)) !important;
+}
+.v4-detail-headtext { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+#v4-detail-kicker { align-self: flex-start; padding: 2px 10px; border: 2px solid var(--d-ink); border-radius: 999px; background: var(--d-gold); color: var(--d-ink); font-size: 14px; font-weight: 900; }
+.v4-detail #modal-task-title { margin: 0; font-size: 20px !important; line-height: 1.35; color: #fff !important; text-shadow: 2px 2px 0 var(--d-ink); }
+.v4-detail > .v4-modal-close button { flex: none; }
+.v4-detail #modal-task-content { display: flex; flex-direction: column; gap: 14px; padding: 16px 18px 4px; }
+.v4-detail #modal-task-content > * { margin: 0 !important; }
+.v4-detail #modal-task-content > .v4-detail-sec { display: flex; flex-direction: column; gap: 6px; padding: 0 !important; background: transparent !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; color: var(--d-ink) !important; }
+.v4-detail-sec h3 { margin: 0; font-size: 14px; font-weight: 900; color: #5b6b85 !important; letter-spacing: .05em; }
+.v4-detail-sec p { margin: 0; font-size: 16px; line-height: 1.55; color: var(--d-ink) !important; }
+.v4-detail-sec p.v4-detail-note { font-size: 14px; color: #5b6b85 !important; }
+.v4-detail #modal-task-content > .v4-detail-sec.is-cond { padding: 12px 14px !important; background: #fff !important; border: 2px solid var(--d-ink) !important; border-left: 6px solid var(--d-lane) !important; border-radius: 10px !important; box-shadow: 3px 3px 0 var(--d-ink) !important; }
+.v4-detail-progress { display: flex; flex-direction: column; gap: 6px; font-size: 14px; font-weight: 900; color: var(--d-ink); }
+.v4-detail-progress .v4-expbar { height: 10px; border: 2px solid var(--d-ink); border-radius: 999px; background: #e9e2c8; overflow: hidden; }
+.v4-detail-progress .v4-expbar i { display: block; height: 100%; background: var(--d-lane); }
+.v4-detail-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.v4-detail-chips span { padding: 4px 12px; border: 2px solid var(--d-ink); border-radius: 999px; font-size: 16px; font-weight: 900; box-shadow: 2px 2px 0 var(--d-ink); }
+.v4-detail-chips .is-coin { background: var(--d-gold); }
+.v4-detail-chips .is-exp { background: #bfe3ff; }
+.v4-detail #modal-task-content > p.v4-detail-status { padding: 8px 12px; border-radius: 10px; background: #ffe7a3 !important; border: 2px solid var(--d-ink) !important; font-size: 14px; font-weight: 900; color: var(--d-ink) !important; }
+.v4-detail #modal-task-content > p.v4-detail-status.is-returned { background: #ffc9bf !important; }
+.v4-detail #modal-task-content textarea { width: 100%; padding: 10px 12px; font-size: 16px; line-height: 1.5; background: #fff !important; color: var(--d-ink) !important; border: 2px solid var(--d-ink) !important; border-radius: 10px; }
+.v4-detail #modal-task-content textarea::placeholder { color: #8a92a3; }
+.v4-detail #modal-task-content .v4-detail-go { align-self: flex-start; padding: 8px 16px; font-size: 16px; font-weight: 900; border-radius: 10px; }
+.v4-detail > button[hidden] { display: none !important; }
+#modal-task-action > .v4-detail > button:last-of-type { display: block; width: calc(100% - 36px); margin: 10px 18px 18px !important; font-size: 16px !important; }
+#modal-task-action > .v4-detail > #modal-task-content { border: 0 !important; box-shadow: none !important; background: transparent !important; border-radius: 0 !important; }
+/* 12/8 整張任務卡可點，拿掉重複的「執行」按鈕；右側用 › 提示可點，狀態只在有意義時顯示 */
+.v4-quest { padding-right: 34px !important; }
+.v4-quest::after { content: "›"; position: absolute; right: 12px; top: 50%; transform: translateY(-50%); font-size: 26px; font-weight: 900; line-height: 1; color: var(--journal-ink); opacity: .55; }
+.v4-quest-state.is-map { color: #1d7f66; }
+/* 12/8 店長核可 → 新人回來領取獎勵 */
+.v4-quest-claim { grid-area: state; white-space: nowrap; padding: 6px 12px; border: 2px solid var(--journal-ink); border-radius: 8px; background: linear-gradient(#ffea99, #ffc754); box-shadow: 2px 2px var(--journal-ink); font-size: 14px; font-weight: 900; color: var(--journal-ink); animation: v4-claim-pulse 1.4s ease-in-out infinite; }
+.v4-quest.is-approved { outline: 3px solid #ffc754; outline-offset: -1px; }
+@keyframes v4-claim-pulse { 50% { transform: scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { .v4-quest-claim { animation: none; } }
+.v4-detail #modal-task-content > p.v4-detail-status.is-approved { background: #c9f2dc !important; }
+/* 12/8 店長指派：可領取獎勵 */
+#v4-assigned-pane .mt-card.is-claim { outline: 3px solid #ffc754; outline-offset: -1px; }
+/* 12/8 店長指派的「領取獎勵」跟系統任務卡同一顆：右側、上下置中、同尺寸、會跳動 */
+#tab-tasks #v4-assigned-pane .mt-card.is-claim { position: relative; padding-right: 128px !important; }
+#tab-tasks #v4-assigned-pane .v4-claim-btn { position: absolute; right: 14px; top: 50%; transform: translateY(-50%); width: auto; margin: 0; white-space: nowrap; padding: 6px 12px; font-size: 14px; font-weight: 900; line-height: 1.4; color: var(--journal-ink, #132440) !important; background: linear-gradient(#ffea99, #ffc754) !important; border: 2px solid var(--journal-ink, #132440) !important; border-radius: 8px; box-shadow: 2px 2px 0 var(--journal-ink, #132440) !important; animation: v4-claim-pulse-mid 1.4s ease-in-out infinite; }
+@keyframes v4-claim-pulse-mid { 50% { transform: translateY(-50%) scale(1.06); } }
+@media (prefers-reduced-motion: reduce) { #tab-tasks #v4-assigned-pane .v4-claim-btn { animation: none; } }
+/* 12/8 可領取的卡：「領取獎勵」按鈕跨三列、上下置中 */
+.v4-quest.is-approved { grid-template-areas: "route state" "title state" "meta state"; }
+.v4-quest.is-approved .v4-quest-claim { align-self: center; }
