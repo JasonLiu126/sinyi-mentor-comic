@@ -28,7 +28,7 @@ function managerRender(){
   const e=managerEscape,s=managerTaskState;
   const picker=document.getElementById('mt-member-preview');picker.innerHTML=s.members.map(m=>`<option value="${e(m.id)}">${e(m.name)}</option>`).join('');picker.value=s.active;
   const assigned=s.tasks.filter(t=>t.member===s.active&&t.status!=='cancelled');
-  document.getElementById('mt-member-list').innerHTML=assigned.length?assigned.slice().reverse().map(t=>managerTaskCard(t,'member')).join(''):'<p class="mt-empty">目前沒有店長派發的任務。店長派發後會直接出現在這裡，不用接取。</p>';
+  document.getElementById('mt-member-list').innerHTML=assigned.length?assigned.slice().reverse().map(t=>managerTaskCard(t,'member')).join(''):'<p class="mt-empty">店長還沒發懸賞，派下來會直接出現在這裡。</p>';
   document.getElementById('mt-pending-count').textContent=assigned.filter(t=>['todo','review'].includes(t.status)).length+' 件待完成';
   document.getElementById('mt-assignees').innerHTML=s.members.map(m=>`<label class="mt-checkbox"><input type="checkbox" name="member" value="${e(m.id)}">${e(m.name)}</label>`).join('');
   const visible=s.tasks.filter(t=>managerFilter==='all'||t.status===managerFilter);

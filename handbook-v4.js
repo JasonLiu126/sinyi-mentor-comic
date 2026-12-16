@@ -214,7 +214,7 @@ function v4HbTasksHtml(skillKey) {
   if (!rows.length) return '<div class="hb2-tasks is-empty">目前沒有能練這項的任務，完成手上的任務後會補上新任務。</div>';
   return `<div class="hb2-tasks"><h4>可以練這項的任務</h4>${rows.map(r => `
     <button type="button" class="hb2-task is-${r.status}" onclick="v4HbGoTask('${r.kind}','${v4Esc(r.id)}','${r.rk || ''}','${r.status}')">
-      <span class="hb2-task-src">${r.kind === 'asg' ? '店長指派' : '系統任務'}</span>
+      <span class="hb2-task-src">${r.kind === 'asg' ? '店長懸賞' : '冒險任務'}</span>
       <b>${v4Esc(r.title)}</b>
       <span class="hb2-task-meta">${V4_HB_TASK_STATE[r.status] ? `<i>${V4_HB_TASK_STATE[r.status]}</i>` : ''}+${r.exp} EXP</span>
     </button>`).join('')}</div>`;
