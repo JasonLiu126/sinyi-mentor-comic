@@ -36,7 +36,7 @@ function v4NotifyMarkRead(title) {
   const st = v4NotifyLoad();
   if (!st || !title) return;
   let hit = false;
-  st.items.forEach(i => { if (!i.read && /^(店長已核可|日報表已達標|店長指派任務可領獎)：/.test(i.title) && i.title.endsWith('：' + title)) { i.read = true; hit = true; } });
+  st.items.forEach(i => { if (!i.read && /^(店長已核可|日報表已達標|店長指派任務可領獎|店長懸賞可領獎)：/.test(i.title) && i.title.endsWith('：' + title)) { i.read = true; hit = true; } });
   if (hit) { v4JsonSave(V4_NOTIFY_KEY, st); v4RenderNotifyBadge(); }
 }
 function v4Notify(type, title, body = '') {
@@ -74,7 +74,7 @@ function v4NotifyScan() {
     if (task.member !== assign.active) continue;
     const sig = now.tasks[task.id];
     const before = seen.tasks?.[task.id];
-    if (before && before !== sig && task.status === 'done' && !task.rewarded) notices.push(['approved', `店長指派任務可領獎：${task.title}`, `${task.verify === 'report' ? '行程資料表比對通過' : '店長已確認完成'}，回冒險日誌「店長指派」領取獎勵`]);
+    if (before && before !== sig && task.status === 'done' && !task.rewarded) notices.push(['approved', `店長懸賞可領獎：${task.title}`, `${task.verify === 'report' ? '行程資料表比對通過' : '店長已確認完成'}，回冒險日誌「店長懸賞」領取獎勵`]);
     else if (!before && task.status === 'todo') notices.push(['assigned', `店長派發新任務：${task.title}`, `${task.verify === 'report' ? '📊 日報表判定' : '👑 店長審核'}${task.due ? `・期限 ${task.due}` : ''}`]);
     else if (before && before !== sig && task.status === 'todo' && (task.returnCount || 0) > Number(before.split(':')[1] || 0)) notices.push(['returned', `派發任務被退回：${task.title}`, `回饋：${task.feedback || '—'}`]);
     else if (before && before !== sig && task.status === 'cancelled') notices.push(['closed', `派發任務已取消：${task.title}`, '店長取消了這個任務']);

@@ -1311,18 +1311,18 @@ let isQuizCompleted = false;
     // 業務風格定義（開發 5 型＋銷售 4 型；11/24 適性測驗定版）
     // 代號：A 社區、B 商圈、C 網路社群、D 人脈、F 市場物件（僅開發）。舊版的 E（公司既有人脈）已併入 D。
     const devStyleDefinitions = {
-      'A': { code: 'A', name: '社區經營型', dimension: '地緣深耕', icon: '🏘️', desc: '鎖定 1～3 棟社區大樓，和管委會、物業人員與住戶建立長期關係，掌握第一手屋況與委託機會。' },
-      'B': { code: 'B', name: '商圈經營型', dimension: '地緣深耕', icon: '🏬', desc: '鎖定分店周邊街廓，對在地店家、里長、透天與公寓住戶做日常拜訪與曝光。' },
-      'C': { code: 'C', name: '網路社群經營型', dimension: '線上經營', icon: '📱', desc: '在地方社團、個人社群經營內容，讓屋主主動私訊委託。' },
-      'D': { code: 'D', name: '人脈經營型', dimension: '人脈關係', icon: '🤝', desc: '從已經認識或接觸過的人出發：親友、同學、前同事，以及公司名單上的成交舊客與委託過期屋主，做定期關心與需求喚醒。' },
-      'F': { code: 'F', name: '市場物件經營型', dimension: '精準標的', icon: '🎯', desc: '鎖定自售、同業在售、產權異動等特定物件，查到地址後直接開發。' }
+      'A': { code: 'A', name: '社區經營型', dimension: '地緣深耕', icon: '🏘️', desc: '經營 1～3 棟大樓，和管委會、住戶建立長期關係。' },
+      'B': { code: 'B', name: '商圈經營型', dimension: '地緣深耕', icon: '🏬', desc: '經營分店周邊街區，常態拜訪店家、里長與住戶。' },
+      'C': { code: 'C', name: '網路社群經營型', dimension: '線上經營', icon: '📱', desc: '在地方社團與個人社群經營內容，讓屋主私訊你。' },
+      'D': { code: 'D', name: '人脈經營型', dimension: '人脈關係', icon: '🤝', desc: '定期關心親友、舊客戶與委託過期的屋主。' },
+      'F': { code: 'F', name: '市場物件經營型', dimension: '精準標的', icon: '🎯', desc: '鎖定自售、同業在售等物件，查出地址直接開發。' }
     };
 
     const salStyleDefinitions = {
-      'A': { code: 'A', name: '社區經營型', dimension: '地緣深耕', icon: '🏘️', desc: '把特定社區摸透，讓管理員、住戶與想買該社區的買方第一個想到你。' },
-      'B': { code: 'B', name: '商圈經營型', dimension: '地緣深耕', icon: '🏬', desc: '在特定區域經營在地人群（店家、鄰里、在地活動），讓想在這區買房的人想到你。' },
-      'C': { code: 'C', name: '網路社群經營型', dimension: '線上經營', icon: '📱', desc: '在買賣社團與個人社群做物件開箱與互動，也主動回覆尋屋貼文。' },
-      'D': { code: 'D', name: '人脈經營型', dimension: '人脈關係', icon: '🤝', desc: '對親友、同學、前同事做購屋需求盤點與轉介紹；對公司名單上的舊買方、帶看未購客定期更新需求並配案。' }
+      'A': { code: 'A', name: '社區經營型', dimension: '地緣深耕', icon: '🏘️', desc: '摸透特定社區，想買這裡的人第一個想到你。' },
+      'B': { code: 'B', name: '商圈經營型', dimension: '地緣深耕', icon: '🏬', desc: '經營在地店家與鄰里，想在這區買房的人會想到你。' },
+      'C': { code: 'C', name: '網路社群經營型', dimension: '線上經營', icon: '📱', desc: '在社群開箱物件，主動回覆尋屋貼文。' },
+      'D': { code: 'D', name: '人脈經營型', dimension: '人脈關係', icon: '🤝', desc: '定期確認親友與舊買方的需求，配案與轉介。' }
     };
 
     // 舊存檔的 E（公司既有人脈）一律視為 D（人脈）
@@ -3600,6 +3600,14 @@ let isQuizCompleted = false;
       return raw.replace(/（對應：[^）]+）|\(對應：[^)]+\)/g, '').trim();
     }
 
+    // 12/16 PO：選項上方加粗體小標（headline），PM 後台存的舊版題目沒有小標時，用預設題庫同題同選項的小標
+    function quizOptionBody(q, opt) {
+      const base = (typeof V4C_BASE_QUIZ !== 'undefined' ? V4C_BASE_QUIZ : []).find(x => x.id === q.id);
+      const head = opt.headline || base?.options.find(o => o.key === opt.key)?.headline || '';
+      const text = cleanOptionText(opt.rawText);
+      return head ? `<span class="quiz-opt-body"><strong class="quiz-opt-head">${head}</strong><span class="quiz-opt-desc">${text}</span></span>` : `<span>${text}</span>`;
+    }
+
     function renderQuizQuestion() {
       const q = officialQuestions[currentQuizIndex];
       if (!q) return;
@@ -3619,7 +3627,7 @@ let isQuizCompleted = false;
 
       const nextBtn = document.getElementById('btn-next-q');
       if (nextBtn) {
-        nextBtn.innerText = currentQuizIndex === officialQuestions.length - 1 ? '查看測驗結果' : '下一題';
+        nextBtn.innerText = currentQuizIndex === officialQuestions.length - 1 ? '查看鑑定結果' : '下一題';
       }
 
       const sortFooter = document.getElementById('quiz-sort-footer');
@@ -3664,7 +3672,7 @@ let isQuizCompleted = false;
         row.innerHTML = `
           <div class="flex items-start space-x-2 text-[11px] text-slate-800 leading-snug">
             <span class="font-pixel text-[10px] text-lego-blue shrink-0 mt-0.5">${key}.</span>
-            <span>${cleanText}</span>
+            ${quizOptionBody(q, opt)}
           </div>
           <div class="flex items-center space-x-1 shrink-0 ml-2">
             <button onclick="moveSortItem(${q.id}, ${idx}, -1)" class="w-6 h-6 rounded bg-slate-100 hover:bg-slate-200 border border-slate-400 flex items-center justify-center text-[10px] font-bold ${idx === 0 ? 'opacity-30 pointer-events-none' : ''}">▲</button>
@@ -3710,7 +3718,7 @@ let isQuizCompleted = false;
         row.innerHTML = `
           <span class="flex items-start space-x-2 text-[11px] text-slate-800 leading-snug">
             <span class="font-pixel text-[10px] text-lego-blue shrink-0 mt-0.5">${opt.key}.</span>
-            <span>${cleanText}</span>
+            ${quizOptionBody(q, opt)}
           </span>
           <span class="px-2 py-0.5 rounded-full text-[9px] font-black shrink-0 ml-2 border ${isRanked ? 'bg-lego-green text-white border-slate-900 shadow-sm' : 'bg-slate-100 text-slate-400 border-slate-300'}">
             ${rankNum}
@@ -3744,7 +3752,7 @@ let isQuizCompleted = false;
         row.innerHTML = `
           <span class="flex items-start space-x-2 text-[11px] leading-snug">
             <span class="font-pixel text-[10px] ${isSelected ? 'text-lego-red' : 'text-slate-400'} shrink-0 mt-0.5">${opt.key}.</span>
-            <span>${cleanText}</span>
+            ${quizOptionBody(q, opt)}
           </span>
           <span class="w-5 h-5 rounded-full border border-slate-900 flex items-center justify-center text-[10px] shrink-0 ml-2 ${isSelected ? 'bg-lego-green text-white shadow' : 'bg-slate-100 text-transparent'}">${isSelected ? '✔' : ''}</span>
         `;
@@ -3773,7 +3781,7 @@ let isQuizCompleted = false;
         row.innerHTML = `
           <span class="flex items-start space-x-2 text-[11px] leading-snug">
             <span class="font-pixel text-[10px] ${isSelected ? 'text-lego-red' : 'text-slate-400'} shrink-0 mt-0.5">${opt.key}.</span>
-            <span>${cleanText}</span>
+            ${quizOptionBody(q, opt)}
           </span>
           <span class="w-5 h-5 rounded border border-slate-900 flex items-center justify-center text-[10px] shrink-0 ml-2 ${isSelected ? 'bg-lego-green text-white shadow' : 'bg-slate-100 text-transparent'}">${isSelected ? '✔' : ''}</span>
         `;

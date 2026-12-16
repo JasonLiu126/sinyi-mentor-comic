@@ -66,8 +66,8 @@ function v4BuildJournal() {
   tabs.id = 'v4-journal-tabs';
   tabs.setAttribute('role', 'tablist');
   tabs.setAttribute('aria-label', '任務分類');
-  tabs.innerHTML = `<button type="button" role="tab" data-pane="system">系統任務</button>
-    <button type="button" role="tab" data-pane="assigned">店長指派<b class="v4-jtab-count" hidden></b></button>`;
+  tabs.innerHTML = `<button type="button" role="tab" data-pane="system">冒險任務</button>
+    <button type="button" role="tab" data-pane="assigned">店長懸賞<b class="v4-jtab-count" hidden></b></button>`;
   tabs.addEventListener('click', event => {
     const btn = event.target.closest('[data-pane]');
     if (btn) v4JournalShow(btn.dataset.pane);
@@ -125,7 +125,7 @@ function v4RenderJournalPanels(tab) {
     const pane = document.createElement('section');
     pane.id = 'v4-assigned-pane';
     pane.className = 'v4-pane-assigned';
-    pane.setAttribute('aria-label', '店長指派任務');
+    pane.setAttribute('aria-label', '店長懸賞任務');
     pane.append(member);
     tab.append(pane);
   }
@@ -134,7 +134,7 @@ function v4RenderJournalPanels(tab) {
   const badge = document.querySelector('#v4-journal-tabs .v4-jtab-count');
   if (badge) { badge.hidden = !count; badge.textContent = count > 9 ? '9+' : String(count); }
   const assignedTab = document.querySelector('#v4-journal-tabs [data-pane="assigned"]');
-  assignedTab?.setAttribute('aria-label', count ? `店長指派，${count} 件待完成` : '店長指派');
+  assignedTab?.setAttribute('aria-label', count ? `店長懸賞，${count} 件待完成` : '店長懸賞');
 }
 
 // 店長指派卡片：依狀態分組（待完成 → 審核中 → 已完成／已結束），補類型、期限、退回標籤
@@ -171,8 +171,8 @@ function v4GroupAssignCards() {
   list.innerHTML = '';
   const head = (label, n) => { const h = document.createElement('h3'); h.className = 'v4-assign-group'; h.textContent = `${label} ${n}`; list.append(h); };
   if (groups.claim.length) { head('可領取獎勵', groups.claim.length); groups.claim.forEach(g => list.append(g.card)); }
-  if (groups.todo.length) { head('待完成', groups.todo.length); groups.todo.forEach(g => list.append(g.card)); }
-  if (groups.review.length) { head('審核中', groups.review.length); groups.review.forEach(g => list.append(g.card)); }
+  if (groups.todo.length) { head('待出發', groups.todo.length); groups.todo.forEach(g => list.append(g.card)); }
+  if (groups.review.length) { head('等店長審核', groups.review.length); groups.review.forEach(g => list.append(g.card)); }
   if (groups.ended.length) {
     const box = document.createElement('details');
     box.className = 'v4-assign-ended';
@@ -180,7 +180,7 @@ function v4GroupAssignCards() {
     groups.ended.forEach(g => box.append(g.card));
     list.append(box);
   }
-  if (!groups.claim.length && !groups.todo.length && !groups.review.length) list.insertAdjacentHTML('afterbegin', '<p class="mt-empty">目前沒有要做的店長指派任務。店長派發後會直接出現在這裡，不用接取。</p>');
+  if (!groups.claim.length && !groups.todo.length && !groups.review.length) list.insertAdjacentHTML('afterbegin', '<p class="mt-empty">店長還沒發懸賞，派下來會直接出現在這裡。</p>');
 }
 
 // 12/8 簡化：路線改成「開發／銷售／基本功」小切換，選中路線的夥伴・類型寫在右邊
@@ -321,7 +321,7 @@ function v4RenderQuestList(tab) {
   const poolCount = items.filter(i => !i.daily).length;
   const size = typeof V4_POOL_SIZE !== 'undefined' ? V4_POOL_SIZE : 5;
   const title = block.querySelector('.v4-journal-block-title');
-  if (title) title.innerHTML = `進行中任務 <span>${poolCount}／${size}</span><small>完成一個會自動補上新任務</small>`;
+  if (title) title.innerHTML = `冒險進行中 <span>${poolCount}／${size}</span><small>完成一個，馬上補上新冒險</small>`;
   const counts = { all: items.length, dev: 0, sal: 0, com: 0 };
   items.forEach(i => counts[i.rk]++);
   if (!['all', 'dev', 'sal', 'com'].includes(v4QuestFilter) || (v4QuestFilter !== 'all' && !counts[v4QuestFilter])) v4QuestFilter = 'all';
@@ -332,10 +332,10 @@ function v4RenderQuestList(tab) {
   const statusHtml = {
     approved: '<span class="v4-quest-claim">領取獎勵</span>',
     ready: '',
-    map: '<span class="v4-quest-state is-map">地圖任務</span>',
-    waiting: '<span class="v4-quest-state">日報表自動判定</span>',
-    pending: '<span class="v4-quest-state">審核中</span>',
-    returned: '<span class="v4-quest-state is-returned">退回補正</span>'
+    map: '<span class="v4-quest-state is-map">地圖探索</span>',
+    waiting: '<span class="v4-quest-state">KEY 日報表自動過關</span>',
+    pending: '<span class="v4-quest-state">等店長審核</span>',
+    returned: '<span class="v4-quest-state is-returned">退回再修</span>'
   };
   list.innerHTML = shown.length ? shown.map(({ rk, slot, status, daily }) => `
     <button type="button" class="v4-quest is-${rk} is-${status}" data-quest-id="${v4Esc(slot.id)}" data-quest-route="${rk}" data-quest-status="${status}">
@@ -343,7 +343,7 @@ function v4RenderQuestList(tab) {
       <b class="v4-quest-title">${v4Esc(slot.title)}</b>
       <span class="v4-quest-meta">${status === 'map' && landmarks ? v4Esc(landmarks) + '・' : ''}+${slot.rewardCoins || 150} 金幣・+${slot.rewardExp || 20} EXP</span>
       ${statusHtml[status] || ''}
-    </button>`).join('') : '<p class="v4-journal-empty">目前沒有進行中的任務。</p>';
+    </button>`).join('') : '<p class="v4-journal-empty">目前沒有進行中的冒險。</p>';
 }
 
 // 2-4 懸賞板：所有挑戰改成圖釘羊皮紙條（按鈕仍呼叫既有函式）
@@ -472,7 +472,7 @@ function v4RenderTaskDetail(routeKey, id) {
   let banner = '';
   if (!inPool && !status) banner = '<p class="v4-detail-status">還在待派清單，完成手上的任務後會自動補上</p>';
   else if (status === 'approved') banner = `<p class="v4-detail-status is-approved">${cfg.mode === 'report' ? '日報表已達標' : '店長已核可'}！領取獎勵吧</p>`;
-  else if (status === 'pending') banner = '<p class="v4-detail-status">審核中：已送出，等店長審核</p>';
+  else if (status === 'pending') banner = '<p class="v4-detail-status">已送出！等店長審核</p>';
   else if (status === 'returned') banner = `<p class="v4-detail-status is-returned">退回補正：${v4DetailEsc(review?.feedback || '請修改後再送出')}</p>`;
   else if (status === 'closed') banner = '<p class="v4-detail-status is-returned">任務已結束</p>';
 

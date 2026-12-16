@@ -12,6 +12,9 @@ const SQUAD_REMEMBER_KEY = 'squad-remember-demo-v1';
 const SQUAD_DEMO_ACCOUNT = { username: 'demo', password: 'Sinyi1234' };
 const squadReduced = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 const squadEsc = text => String(text ?? '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+// 12/16 PO：結果頁顯示「開發・社區路線」這類路線名（PRD 附錄 H）
+const SQUAD_PATH_NAMES = { A: '社區', B: '商圈', C: '網路社群', D: '人脈', E: '人脈', F: '市場物件' };
+
 function squadSafe(fn, fallback) { try { const v = fn(); return v === undefined || v === null ? fallback : v; } catch { return fallback; } }
 
 /* ---------- 1. 開場封面 ---------- */
@@ -57,14 +60,14 @@ function squadShowSplash() {
         </dl>
       </form>
       <section class="squad-login-loading" hidden>
-        <p class="squad-loading-status" role="status" tabindex="-1">正在載入適性測驗…</p>
+        <p class="squad-loading-status" role="status" tabindex="-1">正在準備冒險者鑑定…</p>
         <div class="squad-loading-caption"><span>Loading</span><span class="squad-loading-percent" aria-hidden="true">0%</span></div>
-        <progress class="squad-loading-bar" max="100" value="0" aria-label="適性測驗載入進度"></progress>
+        <progress class="squad-loading-bar" max="100" value="0" aria-label="冒險者鑑定載入進度"></progress>
       </section>
       <section class="squad-quiz-intro" hidden>
-        <p>接下來有 <strong>${officialQuestions.length} 題</strong>工作情境。你的答案會用來推薦適合你的<strong>開發路線（找屋主）</strong>與<strong>銷售路線（找買方）</strong>，並配對陪你起步的夥伴。</p>
-        <p>依照直覺選出你會採取的做法。有些題目會請你排出前兩名，有些可以複選。沒有標準答案。</p>
-        <button type="button" class="squad-entry-button squad-login-submit">開始測驗</button>
+        <p>歡迎來到冒險者公會！出發前，先看看你是哪一種冒險者。</p>
+        <p>共 <strong>${officialQuestions.length} 題</strong>，約 5～7 分鐘，憑直覺選就好，沒有對錯；鑑定結果之後可以自己調整。</p>
+        <button type="button" class="squad-entry-button squad-login-submit">開始鑑定</button>
       </section>
     </dialog>`;
   const blocked = Array.from(shell.children).filter(child => !child.inert);
@@ -141,14 +144,14 @@ function squadShowSplash() {
     dismiss.hidden = true;
     loading.hidden = false;
     const status = loading.querySelector('.squad-loading-status');
-    dialog.querySelector('h2').textContent = isQuizCompleted ? '準備返回主城' : '準備進入試煉';
-    status.textContent = isQuizCompleted ? '正在載入主城…' : '正在載入適性測驗…';
-    loading.querySelector('progress').setAttribute('aria-label', isQuizCompleted ? '主城載入進度' : '適性測驗載入進度');
+    dialog.querySelector('h2').textContent = isQuizCompleted ? '準備返回主城' : '準備出發';
+    status.textContent = isQuizCompleted ? '正在載入主城…' : '正在準備冒險者鑑定…';
+    loading.querySelector('progress').setAttribute('aria-label', isQuizCompleted ? '主城載入進度' : '冒險者鑑定載入進度');
     status.focus();
     squadShowLoading(loading, () => {
       if (isQuizCompleted) { enter(true); return; }
       loading.hidden = true;
-      dialog.querySelector('h2').textContent = '適性測驗說明';
+      dialog.querySelector('h2').textContent = '冒險者鑑定';
       intro.hidden = false;
       startTest.focus();
     });
@@ -305,31 +308,31 @@ function squadRenderFound() {
   if (!block || !dev || !sal) return;
 
   const pair = {
-    dev: { ...dev, lane: '開發', route: devStyleDefinitions[devCode], quote: squadLine(dev.id, 'result'),
+    dev: { ...dev, lane: '開發', path: SQUAD_PATH_NAMES[devCode], route: devStyleDefinitions[devCode], quote: squadLine(dev.id, 'result'),
       art: `<img src="${squadEsc(squadAsset(dev.id).src)}" alt="">` },
-    sal: { ...sal, lane: '銷售', route: salStyleDefinitions[salCode],
+    sal: { ...sal, lane: '銷售', path: SQUAD_PATH_NAMES[salCode], route: salStyleDefinitions[salCode],
       art: `<canvas class="squad-duo-sales is-${salCode.toLowerCase()}" width="535" height="802" aria-hidden="true"></canvas>` }
   };
   block.innerHTML = `<section class="squad-duo sq-scope" aria-labelledby="squad-duo-title">
-    <header class="squad-duo-heading"><h2 id="squad-duo-title" tabindex="-1">你的雙路線夥伴</h2><p>點擊角色查看介紹</p></header>
+    <header class="squad-duo-heading"><h2 id="squad-duo-title" tabindex="-1">你的冒險小隊</h2><p>點隊友看介紹</p></header>
     <div class="squad-duo-stage">
-      ${Object.entries(pair).map(([key, character]) => `<button type="button" class="squad-duo-character is-${key}" data-profile="${key}" aria-haspopup="dialog" aria-label="查看${squadEsc(character.name)}的角色介紹">
+      ${Object.entries(pair).map(([key, character]) => `<button type="button" class="squad-duo-character is-${key}" data-profile="${key}" aria-haspopup="dialog" aria-label="查看隊友${squadEsc(character.name)}的介紹">
         <span class="squad-duo-art">${character.art}</span>
         <span class="squad-duo-caption" style="--duo-accent:${character.color}">
-          <small>${character.lane}</small><strong>${squadEsc(character.name)}</strong><span>${squadEsc(character.route.name)}</span>
+          <small>${character.lane}・${squadEsc(character.path)}路線</small><strong>${squadEsc(character.name)}</strong>
         </span>
       </button>`).join('')}
     </div>
     <div class="squad-duo-actions">
-      <button type="button" class="sq-btn" data-route="dev">更換開發夥伴</button>
-      <button type="button" class="sq-btn" data-route="sal">更換銷售夥伴</button>
+      <button type="button" class="sq-btn" data-route="dev">換開發隊友</button>
+      <button type="button" class="sq-btn" data-route="sal">換銷售隊友</button>
     </div>
     <button type="button" class="v4-back-to-quiz" onclick="v4BackToQuestions()">返回上一題</button>
   </section>
   <dialog class="squad-login squad-duo-profile" aria-labelledby="squad-duo-profile-title">
     <header class="squad-login-header">
       <h2 id="squad-duo-profile-title"></h2>
-      <button type="button" class="squad-login-close" aria-label="關閉角色介紹">×</button>
+      <button type="button" class="squad-login-close" aria-label="關閉隊友介紹">×</button>
     </header>
     <div class="squad-duo-bio"></div>
   </dialog>`;
@@ -343,7 +346,6 @@ function squadRenderFound() {
       profile.querySelector('.squad-duo-bio').innerHTML = `
         <p class="squad-duo-bio-role">${character.lane} · ${squadEsc(character.route.name)}</p>
         <blockquote>「${squadEsc(character.quote)}」</blockquote>
-        <p>${squadEsc(character.trait)}</p>
         <p>${squadEsc(character.guidance || character.route.desc)}</p>`;
       profile.showModal();
     };
@@ -399,12 +401,12 @@ function squadBuildDash() {
           <span class="squad-city-symbol is-map" aria-hidden="true"></span><b>地圖</b>
         </button>
       </div>
-      <div class="squad-city-duo" aria-label="你的雙路線夥伴">
-        <button type="button" class="squad-city-hero is-dev" data-city-action="hero" aria-haspopup="dialog" aria-label="查看開發夥伴">
+      <div class="squad-city-duo" aria-label="你的冒險小隊">
+        <button type="button" class="squad-city-hero is-dev" data-city-action="hero" aria-label="查看開發任務">
           <span class="squad-city-figure"><img id="squad-city-art" alt="" decoding="async"></span>
           <span class="squad-city-name" id="squad-city-name"></span>
         </button>
-        <button type="button" class="squad-city-hero is-sal" data-city-action="sales" aria-haspopup="dialog" aria-label="查看銷售夥伴">
+        <button type="button" class="squad-city-hero is-sal" data-city-action="sales" aria-label="查看銷售任務">
           <span class="squad-city-figure"><canvas id="squad-city-sales-art" class="squad-duo-sales" width="535" height="802" aria-hidden="true"></canvas></span>
           <span class="squad-city-name" id="squad-city-sales-name"></span>
         </button>
@@ -446,6 +448,11 @@ function squadBuildDash() {
     switchAcademySubtab(subtab);
     switchTab('tab-academy');
   };
+  const openLane = lane => {
+    if (typeof v4JournalOpen !== 'function') { switchTab('tab-tasks'); return; }
+    v4QuestFilter = lane;
+    v4JournalOpen('system');
+  };
   const actions = {
     quests: () => {
       // 12/8：有店長指派待辦時，進冒險日誌直接開「店長指派」分頁，否則開「系統任務」
@@ -458,24 +465,9 @@ function squadBuildDash() {
     school: () => openAcademy('school'),
     roleplay: () => openAcademy('roleplay'),
     adventure: () => v4GoAdventure(),
-    hero: () => {
-      const buddy = squadForDevCode(v4DevCode());
-      if (!buddy) return;
-      const line = squadLine(buddy.id, 'greet', { name: v4Player().name }, 0);
-      showDetails(buddy.name, `<div class="squad-duo-bio">
-        <p class="squad-duo-bio-role">開發 · ${squadEsc(buddy.role)}</p>
-        <p>${squadEsc(buddy.trait)}</p><blockquote>「${squadEsc(line)}」</blockquote>
-      </div>`);
-    },
-    sales: () => {
-      const code = v4SalCode();
-      const buddy = squadForSalCode(code);
-      if (!buddy) return;
-      showDetails(buddy.name, `<div class="squad-duo-bio">
-        <p class="squad-duo-bio-role">銷售 · ${squadEsc(salStyleDefinitions[code].name)}</p>
-        <p>${squadEsc(buddy.guidance)}</p><blockquote>「${squadEsc(buddy.quote)}」</blockquote>
-      </div>`);
-    }
+    // 12/11 PO：點開發夥伴 → 冒險日誌「冒險任務」並篩選開發；點銷售夥伴 → 篩選銷售
+    hero: () => openLane('dev'),
+    sales: () => openLane('sal')
   };
   dialog.querySelector('.squad-login-close').onclick = () => dialog.close();
   dash.querySelectorAll('[data-city-action]').forEach(button => {
@@ -554,8 +546,8 @@ function squadRenderDash() {
   if (assigned.length) {
     const next = assigned[0];
     questBtn.classList.add('is-assigned');
-    dash.querySelector('#squad-city-quest-title').textContent = `店長指派｜${next.status === 'done' ? '可領取獎勵：' : ''}${next.title}`;
-    progress.textContent = next.status === 'done' ? '可領獎' : next.due ? `期限 ${next.due.slice(5).replace('-', '/')}` : '店長指派';
+    dash.querySelector('#squad-city-quest-title').textContent = `店長懸賞｜${next.status === 'done' ? '可領取獎勵：' : ''}${next.title}`;
+    progress.textContent = next.status === 'done' ? '可領獎' : next.due ? `期限 ${next.due.slice(5).replace('-', '/')}` : '店長懸賞';
   } else {
     questBtn.classList.remove('is-assigned');
     // 12/8：任務頁改成進行中任務清單，主城也改顯示「進行中 N」＋排第一的任務
@@ -571,7 +563,7 @@ function squadRenderDash() {
   const badge = dash.querySelector('#squad-city-assigned');
   const pending = assigned.length;
   badge.textContent = pending > 9 ? '9+' : pending;
-  badge.setAttribute('aria-label', `${pending} 件店長指派任務待完成`);
+  badge.setAttribute('aria-label', `${pending} 件店長懸賞待完成`);
   badge.hidden = pending <= 0;
 }
 

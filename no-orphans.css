@@ -1,0 +1,8 @@
+/* 2026-12-11 使用者要求：所有文字段落最後一行不要只剩一個字（避免單字成行）。
+   text-wrap 會繼承，設在 html 讓全站文字都套用；個別元素若已設 balance 則沿用 balance。 */
+html { text-wrap: pretty; }
+
+/* 12/16 PO：適性測驗（冒險者鑑定）選項小標在上、說明在下 */
+.quiz-opt-body { display: flex; flex-direction: column; gap: 2px; }
+#quiz-options-area .quiz-opt-head { font-size: 13px; font-weight: 900; color: #172944 !important; line-height: 1.3; }
+#quiz-options-area .quiz-opt-desc { font-size: 11px; font-weight: 500; color: #475569 !important; line-height: 1.45; }
