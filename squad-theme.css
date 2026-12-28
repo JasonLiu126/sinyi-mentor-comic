@@ -1023,7 +1023,7 @@ body:has(#modal-change-route:not(.hidden)) #custom-toast { visibility: hidden; }
 .squad-notice-kicker b:empty { display: none; }
 /* 12/8 PO：鈴鐺拿掉後，右上金幣／票券跟左邊人物卡一樣大（144×53） */
 #app-shell.v4-lobby-mode .v4-hud-wallet {
-  min-width: 144px; min-height: 53px; padding: 6px 8px; box-sizing: border-box;
+  min-height: 53px; padding: 6px 12px; box-sizing: border-box; /* 12/24 PO：第一階段不顯示票券，寬度跟著金幣數走 */
   display: flex; align-items: center; justify-content: space-around; gap: 6px;
 }
 #app-shell.v4-lobby-mode #v4-hud .v4-chip { font-size: 16px; gap: 4px; }

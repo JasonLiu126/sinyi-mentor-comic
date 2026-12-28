@@ -16,7 +16,9 @@ const P_TAB_NAMES = { 'tab-lobby': '主城', 'tab-tasks': '任務', 'tab-academy
 const P_FACETS = { start: '啟動意願', cost: '能接受的代價', natural: '自然傾向／促成優勢', strength: '自認優勢', resource: '現有資源', rhythm: '工作節奏', worst: '最不想做' };
 const P_QTYPES = { top2: '選前 2 名', single: '單選', multi: '多選', worst: '最不想做' };
 // 後台能選的作答方式：配合新人 APP 現有的四種題型與計分（B-07），標示新人看到的題型與分數
-const P_QTYPES_EDIT = { top2: '選前 2 名（排序題，第 1 名 +3、第 2 名 +2）', single: '單選（+2）', multi: '多選（每選一項 +1，可都不選）', worst: '最不想做（單選，−2）' };
+// 12/28：PM 不能改計分規則，選單只寫作答方式，分數只在唯讀的「計分規則」說明
+const P_QTYPES_EDIT = { ...P_QTYPES };
+const P_HEAD_MAX = 10; // 選項小標字數上限
 // 作答提示依作答方式固定帶入，PM 不用填
 const P_QHINT = { top2: '請依順序選出第 1、2 名：', single: '請單選一項：', multi: '可複選，都不符合也可以直接下一題：', worst: '請單選一項：' };
 const P_FREQ = { once: '單次', daily: '每天重複' };
@@ -44,6 +46,8 @@ let pShowChanges = false;  // 是否展開「我的草稿與送審」
 let pQuizWork = null;      // 適性測驗編輯中的整份題庫
 let pQuizEdit = null;      // 正在改第幾題（pQuizWork 的索引）
 let pQuizBackup = null;    // 改題前的備份，按「取消」時還原
+let pParamsChangeId = null; // 正在繼續修改的系統參數草稿
+let pOrderChangeId = null;  // 正在繼續修改的待派順序草稿
 let pQuizChangeId = null;  // 正在編輯的測驗草稿（null＝新的變更單）
 
 const pEsc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -121,7 +125,7 @@ function pQuizDiff(before, after) {
     const label = `第 ${i + 1} 題（${q.part === 'dev' ? '開發' : '銷售'}・${P_QTYPES[q.type] || q.type}）`;
     if (!old) return lines.push(`<li><b>新增</b> ${label}：${pEsc(q.title)}</li>`);
     const changed = [['part', '題目類型'], ['type', '作答方式'], ['title', '題目內容'], ['options', '選項']].filter(([k]) => JSON.stringify(old[k]) !== JSON.stringify(q[k])).map(([, l]) => l);
-    if (changed.length) lines.push(`<li><b>修改</b> ${label}：${changed.join('、')}${changed.includes('題目內容') ? `<br><small class="m-muted">原本：${pEsc(old.title)}</small><br><small>改成：${pEsc(q.title)}</small>` : ''}${changed.includes('選項') ? `<br><small>選項：${q.options.map(o => `${pEsc(v4qText(o))}（${V4C_TYPE_NAMES[o.key]}）`).join('／')}</small>` : ''}</li>`);
+    if (changed.length) lines.push(`<li><b>修改</b> ${label}：${changed.join('、')}${changed.includes('題目內容') ? `<br><small class="m-muted">原本：${pEsc(old.title)}</small><br><small>改成：${pEsc(q.title)}</small>` : ''}${changed.includes('選項') ? `<br><small>選項：${q.options.map(o => `${pEsc(v4qHead(q, o))}：${pEsc(v4qText(o))}（${V4C_TYPE_NAMES[o.key]}）`).join('／')}</small>` : ''}</li>`);
   });
   before.forEach(q => { if (!a.has(q.id)) lines.push(`<li><b>刪除</b> 原第 ${before.indexOf(q) + 1} 題：${pEsc(q.title)}</li>`); });
   return lines.length ? `<ul class="p-diff-list">${lines.join('')}</ul>` : '<p class="m-muted">沒有實際差異</p>';
@@ -155,7 +159,7 @@ function pMyChanges(state, types) {
   const parts = [['draft', '張草稿'], ['pending', '張等 PO 核准'], ['returned', '張被退回']].filter(([s]) => n(s)).map(([s, l]) => `<b class="${s === 'returned' ? 'p-bad' : ''}">${n(s)}</b> ${l}`);
   const bar = `<div class="p-banner">我的送審：${parts.join('、')}<button type="button" class="m-btn-ghost" data-toggle-changes>${pShowChanges ? '收起' : '查看'}</button></div>`;
   if (!pShowChanges) return bar;
-  return bar + pPanel('我的草稿與送審', 'CHANGES', list.map(c => pChangeCard(c, c.status === 'pending' ? '<p class="m-muted">等待 PO 核准中。</p>' : `<div class="m-actions"><button type="button" class="m-btn-gold" data-submit="${c.id}">${c.status === 'returned' ? '重新送 PO 核准' : '送 PO 核准'}</button>${c.type === 'quiz' ? `<button type="button" class="m-btn-ghost" data-quiz-edit="${c.id}">繼續修改</button>` : c.type === 'task' ? `<button type="button" class="m-btn-ghost" data-task-draft="${c.id}">繼續修改</button>` : ''}<button type="button" class="m-btn-ghost" data-drop="${c.id}">刪除</button></div>`)).join(''));
+  return bar + pPanel('我的草稿與送審', 'CHANGES', list.map(c => pChangeCard(c, c.status === 'pending' ? '<p class="m-muted">等待 PO 核准中。</p>' : `<div class="m-actions"><button type="button" class="m-btn-gold" data-submit="${c.id}">${c.status === 'returned' ? '重新送 PO 核准' : '送 PO 核准'}</button>${c.type === 'quiz' ? `<button type="button" class="m-btn-ghost" data-quiz-edit="${c.id}">繼續修改</button>` : c.type === 'task' ? `<button type="button" class="m-btn-ghost" data-task-draft="${c.id}">繼續修改</button>` : ['params', 'order'].includes(c.type) ? `<button type="button" class="m-btn-ghost" data-resume="${c.id}">繼續修改</button>` : ''}<button type="button" class="m-btn-ghost" data-drop="${c.id}">刪除</button></div>${c.type === 'import' ? '<p class="m-muted">匯入單要改內容，請刪除後重新上傳檔案。</p>' : ''}`)).join(''));
 }
 
 /* ---------- 任務：驗證（表單與匯入共用） ---------- */
@@ -347,7 +351,8 @@ function pOrderMove(route, ids, pos) {
 function pOrderPanel(state, pub) {
   const back = '<button type="button" class="m-btn-ghost" data-panel="">← 回任務列表</button>';
   const open = pOpenFor(state, 'order');
-  if (open) return pPanel('調整順序', 'ORDER', `<p class="m-muted">待派順序已有一張${P_STATUS[open.status]}的單，處理完才能再調整。</p><div class="m-actions">${back}</div>`);
+  const mineOpen = open && ['draft', 'returned'].includes(open.status) && open.createdBy === pMe().emp;
+  if (open && open.id !== pOrderChangeId) return pPanel('調整順序', 'ORDER', `<p class="m-muted">待派順序已有一張${P_STATUS[open.status]}的單，處理完才能再調整。</p><div class="m-actions">${mineOpen ? `<button type="button" class="m-btn-gold" data-resume="${open.id}">繼續修改</button>` : ''}${back}</div>`);
   if (!pOrderWork) pOrderWork = Object.fromEntries(Object.keys(V4C_ROUTES).map(r => [r, [...(pub.order[r] || [])]]));
   const r = pOrderRoute;
   const list = pOrderWork[r] || [];
@@ -368,12 +373,13 @@ function pOrderPanel(state, pub) {
   return pPanel('調整順序', 'ORDER', `<div class="m-actions p-order-top">${back}</div>
     ${tabs}
     <p class="m-muted">新人的任務庫三條路線輪流派，每條路線由上往下派。灰色的任務（下架、每天重複）不會派入任務庫。<br>改「順序」的數字就會移到那個位置，也可以拖曳整列；勾選多個可以一起移動。</p>
+    ${open?.feedback ? `<p class="m-alert">PO 退回原因：${pEsc(open.feedback)}</p>` : ''}
     <div class="p-order-tools"><input type="search" id="p-order-q" placeholder="搜尋編號或標題" value="${pEsc(pOrderQ)}">${q ? `<span class="m-muted">符合 ${shown.length} 筆</span>` : ''}
       ${moved.length ? `<span class="m-muted">這條路線已移動 ${moved.length} 個任務</span><button type="button" class="m-btn-ghost" data-order-reset>還原這條路線</button>` : ''}</div>
     ${sel.length ? `<div class="p-bulk">已選 <b>${sel.length}</b> 個：<button type="button" class="m-btn-ghost" data-order-bulk="top">移到最前</button><button type="button" class="m-btn-ghost" data-order-bulk="bottom">移到最後</button><span>移到第 <input type="number" id="p-bulk-pos" min="1" max="${list.length}" inputmode="numeric"> 位</span><button type="button" class="m-btn-ghost" data-order-bulk="pos">移動</button><button type="button" class="m-btn-ghost" data-order-bulk="clear">取消選取</button></div>` : ''}
     <div class="p-order-scroll"><table class="m-table p-order-table"><thead><tr><th><input type="checkbox" data-order-pick-all ${shown.length && shown.every(([id]) => pOrderSel.has(id)) ? 'checked' : ''} aria-label="全選目前顯示的任務"></th><th>順序</th><th></th><th>編號</th><th>任務</th><th>狀態</th></tr></thead>
       <tbody>${rows || `<tr><td colspan="6" class="m-muted">${q ? '沒有符合的任務' : '這條路線還沒有任務'}</td></tr>`}</tbody></table></div>
-    <label class="m-field">修改原因（給 PO 看，選填）<input id="p-order-note" maxlength="100"></label>
+    <label class="m-field">修改原因（給 PO 看，選填）<input id="p-order-note" maxlength="100" value="${pEsc(open?.note)}"></label>
     <div class="m-actions"><button type="button" class="m-btn-gold" data-order-save="pending">送 PO 核准</button><button type="button" class="m-btn-ghost" data-order-save="draft">存草稿</button><button type="button" class="m-btn-ghost" data-order-cancel>取消</button></div>`);
 }
 // 真的被移動的任務：以「最長不變的相對順序」為準，其他人只是被擠動位置，不算移動
@@ -392,7 +398,10 @@ function pSaveOrder(mode) {
   const before = Object.fromEntries(Object.keys(V4C_ROUTES).map(r => [r, pub.order[r] || []]));
   if (JSON.stringify(before) === JSON.stringify(pOrderWork)) return pToast('順序沒有修改');
   const state = pState();
-  state.changes.push(pNewChange({ type: 'order', before, after: pOrderWork, note: document.getElementById('p-order-note')?.value.trim() || '', status: mode, submittedAt: mode === 'pending' ? new Date().toISOString() : null }));
+  const fields = { before, after: pOrderWork, note: document.getElementById('p-order-note')?.value.trim() || '', status: mode, submittedAt: mode === 'pending' ? new Date().toISOString() : null };
+  const exist = pOrderChangeId && state.changes.find(c => c.id === pOrderChangeId && ['draft', 'returned'].includes(c.status));
+  if (exist) Object.assign(exist, fields); else state.changes.push(pNewChange({ type: 'order', ...fields }));
+  pOrderChangeId = null;
   v4cSave(state);
   pOrderWork = null; pOrderSel = new Set(); pOrderQ = ''; pOrderFlash = [];
   pTaskPanel = null;
@@ -518,13 +527,16 @@ function pSaveImport(mode) {
 
 /* ---------- 適性測驗（Story 1.2.1） ---------- */
 const v4qText = o => String(o.rawText || '').replace(/（對應：[^）]+）/g, '').trim();
+// 選項小標：舊版題目沒存小標時，用預設題庫同題同類型的小標（和新人 APP 一致）
+const v4qHead = (q, o) => o.headline ?? (V4C_BASE_QUIZ.find(x => x.id === q.id)?.options.find(b => b.key === o.key)?.headline || '');
 const pQuizTypes = part => Object.keys(part === 'dev' ? V4C_CAREERS.dev : V4C_CAREERS.sal);
 function pQuizValidate(quiz) {
   const errors = [];
   quiz.forEach((q, i) => {
     const n = `第 ${i + 1} 題`;
     if (!q.title.trim()) errors.push(`${n}：題目內容必填`);
-    if (q.options.some(o => !v4qText(o))) errors.push(`${n}：選項文字必填`);
+    if (q.options.some(o => !v4qHead(q, o).trim())) errors.push(`${n}：選項小標必填`);
+    if (q.options.some(o => !v4qText(o))) errors.push(`${n}：選項說明必填`);
     pQuizKeyErrors(q).forEach(e => errors.push(`${n}：${e}`));
   });
   // 12/7 Q10：題目不設限（不限「最不想做」題數）
@@ -541,7 +553,7 @@ function pQuizKeyErrors(q) {
 }
 // 換題目類型（開發／銷售）時，選項改成該類型的每一型各一個，原本的文字保留
 function pQuizFitOptions(q) {
-  q.options = pQuizTypes(q.part).map(k => q.options.find(o => o.key === k) || { key: k, rawText: '' });
+  q.options = pQuizTypes(q.part).map(k => q.options.find(o => o.key === k) || { key: k, headline: '', rawText: '' });
 }
 function pQuizNormalize(q) {
   // 作答提示依作答方式固定（原本題目若在固定文字前多一句引導，保留）
@@ -567,10 +579,10 @@ function pQuizView() {
       </div>
       <p class="m-muted p-qhint">新人會看到的作答提示：${pEsc(P_QTYPES_EDIT[q.type] ? P_QHINT[q.type] : q.hint)}</p>
       <label class="m-field">題目<textarea data-k="title" rows="2" maxlength="200">${pEsc(q.title)}</textarea></label>
-      <fieldset class="m-field"><legend>選項（${q.part === 'dev' ? '開發 5 型' : '銷售 4 型'}每一型各一個，不能重複；右邊選這個選項代表哪一型，新人看不到）</legend>
-        ${q.options.map((o, j) => `<div class="p-opt"><input data-opt="${j}" maxlength="80" value="${pEsc(v4qText(o))}" placeholder="選項文字"><select data-opt-key="${j}">${pQuizTypes(q.part).map(k => `<option value="${k}" ${o.key === k ? 'selected' : ''}>${V4C_TYPE_NAMES[k]}</option>`).join('')}</select></div>`).join('')}
-        ${pQuizKeyErrors(q).length ? `<p class="p-bad">${pQuizKeyErrors(q).join('；')}</p>` : ''}
-        <p class="m-muted">選了已經用過的類型，會自動和那一列交換，不會重複。</p></fieldset>
+      <fieldset class="m-field"><legend>選項（${q.part === 'dev' ? '開發 5 型' : '銷售 4 型'}每一型各一個，類型固定，新人看不到）</legend>
+        <div class="p-opt p-opt-head" aria-hidden="true"><span>類型</span><span>小標（最多 ${P_HEAD_MAX} 字）</span><span>說明</span></div>
+        ${q.options.map((o, j) => `<div class="p-opt"><b>${V4C_TYPE_NAMES[o.key]}</b><input data-opt-title="${j}" maxlength="${P_HEAD_MAX}" value="${pEsc(v4qHead(q, o))}" placeholder="例如：駐守一棟樓" aria-label="${V4C_TYPE_NAMES[o.key]}小標"><input data-opt="${j}" maxlength="80" value="${pEsc(v4qText(o))}" placeholder="說明這個做法" aria-label="${V4C_TYPE_NAMES[o.key]}說明"></div>`).join('')}
+        ${pQuizKeyErrors(q).length ? `<p class="p-bad">${pQuizKeyErrors(q).join('；')}</p>` : ''}</fieldset>
     </div></div>
     <div class="m-actions"><button type="button" class="m-btn-gold" data-q-done>完成這題</button><button type="button" class="m-btn-ghost" data-q-cancel>取消</button></div>`)}`;
   }
@@ -601,7 +613,7 @@ function pQuizCollect() {
     const q = pQuizWork[Number(el.dataset.q)];
     el.querySelectorAll('[data-k]').forEach(f => { q[f.dataset.k] = f.value; });
     el.querySelectorAll('[data-opt]').forEach(f => { const o = q.options[Number(f.dataset.opt)]; o.rawText = f.value; });
-    el.querySelectorAll('[data-opt-key]').forEach(f => { q.options[Number(f.dataset.optKey)].key = f.value; });
+    el.querySelectorAll('[data-opt-title]').forEach(f => { const o = q.options[Number(f.dataset.optTitle)]; if (f.value.trim() !== v4qHead(q, o)) o.headline = f.value.trim(); });
   });
 }
 function pQuizSave(mode) {
@@ -625,24 +637,31 @@ function pQuizSave(mode) {
 function pParamsView() {
   const state = pState();
   const pub = v4cPublished(state);
-  const pending = state.changes.some(c => c.type === 'params' && c.status === 'pending');
-  const locked = pending ? 'disabled' : '';
-  const tc = pub.params.tierCoins || V4C_TIER_COINS;
-  const te = pub.params.tierExp || V4C_TIER_EXP;
+  const open = pOpenFor(state, 'params');
+  const editing = open && open.id === pParamsChangeId && ['draft', 'returned'].includes(open.status);
+  const lock = open && !editing; // 有還沒處理完的單就鎖住；自己的草稿、被退回的按「繼續修改」
+  const mineOpen = open && open.status !== 'pending' && open.createdBy === pMe().emp;
+  const locked = lock ? 'disabled' : '';
+  const cur = editing ? { ...pub.params, ...open.after } : pub.params;
+  const tc = cur.tierCoins || V4C_TIER_COINS;
+  const te = cur.tierExp || V4C_TIER_EXP;
   return `<div class="m-title"><h1 class="m-serif">系統參數</h1><p>改完送 PO 核准，核准後立即生效。</p></div>
     ${pMyChanges(state, ['params'])}
-    ${pPanel('目前生效的參數', 'PARAMS', `<form id="p-params-form" class="m-assign-form">
-      ${Object.entries(V4C_PARAM_NAMES).map(([k, l]) => `<label class="m-field">${l}<input type="number" name="${k}" min="1" max="999" step="1" value="${pub.params[k]}" ${locked}></label>`).join('')}
+    ${pPanel(editing ? '繼續修改參數' : '目前生效的參數', 'PARAMS', `<form id="p-params-form" class="m-assign-form">
+      ${editing && open.feedback ? `<p class="m-alert">PO 退回原因：${pEsc(open.feedback)}</p>` : ''}
+      ${Object.entries(V4C_PARAM_NAMES).map(([k, l]) => `<label class="m-field">${l}<input type="number" name="${k}" min="1" max="999" step="1" value="${cur[k]}" ${locked}></label>`).join('')}
       <fieldset class="m-field"><legend>各難度的經驗值與金幣（PM 建任務時只能在最小～最大之間調整）</legend>
         <table class="m-table p-tier-table"><thead><tr><th rowspan="2">難度</th><th colspan="3">經驗值</th><th colspan="3">金幣</th></tr><tr><th>預設</th><th>最小</th><th>最大</th><th>預設</th><th>最小</th><th>最大</th></tr></thead><tbody>${Object.entries(V4C_TIERS).map(([t, [n]]) => `<tr><td>${n}</td>${[0, 1, 2].map(i => `<td><input type="number" name="exp_${t}_${i}" inputmode="numeric" value="${te[t][i]}" ${locked}></td>`).join('')}${[0, 1, 2].map(i => `<td><input type="number" name="coin_${t}_${i}" inputmode="numeric" value="${tc[t][i]}" ${locked}></td>`).join('')}</tr>`).join('')}</tbody></table></fieldset>
-      <label class="m-field">修改原因（選填）<input name="note" maxlength="100" ${locked}></label>
-      ${pending ? '<p class="m-muted">已有修改在等 PO 核准，欄位鎖定。</p>' : '<div class="m-actions"><button type="submit" class="m-btn-gold" data-mode="pending">送 PO 核准</button><button type="submit" class="m-btn-ghost" data-mode="draft">存草稿</button></div>'}</form>`)}`;
+      <label class="m-field">修改原因（選填）<input name="note" maxlength="100" value="${editing ? pEsc(open.note) : ''}" ${locked}></label>
+      ${lock ? (open.status === 'pending' ? '<p class="m-muted">已有修改在等 PO 核准，欄位鎖定。</p>' : `<p class="m-muted">已有一張${P_STATUS[open.status]}的單，欄位鎖定。</p>${mineOpen ? `<div class="m-actions"><button type="button" class="m-btn-gold" data-resume="${open.id}">繼續修改</button></div>` : ''}`) : '<div class="m-actions"><button type="submit" class="m-btn-gold" data-mode="pending">送 PO 核准</button><button type="submit" class="m-btn-ghost" data-mode="draft">存草稿</button>' + (editing ? '<button type="button" class="m-btn-ghost" data-params-cancel>取消</button>' : '') + '</div>'}</form>`)}`;
 }
 function pSubmitParams(form, mode) {
   const pub = v4cPublished();
   const data = new FormData(form);
   const state = pState();
-  if (pOpenFor(state, 'params')) return pToast('系統參數已有未完成的變更單，請先送出或刪除');
+  const open = pOpenFor(state, 'params');
+  const exist = open && open.id === pParamsChangeId && ['draft', 'returned'].includes(open.status) ? open : null;
+  if (open && !exist) return pToast('系統參數已有未完成的變更單，請先送出或刪除');
   const after = {};
   for (const k of Object.keys(V4C_PARAM_NAMES)) {
     const v = Number(data.get(k));
@@ -661,7 +680,9 @@ function pSubmitParams(form, mode) {
     const out = Object.values(pub.tasks).filter(t => { const e = tierExp[t.tier], c = tierCoins[t.tier]; return (t.exp && (t.exp < e[1] || t.exp > e[2])) || (t.coins < c[1] || t.coins > c[2]); });
     if (out.length && !confirm(`有 ${out.length} 個任務的經驗值或金幣不在新範圍內（${out.slice(0, 5).map(t => v4cTaskNo(t)).join('、')}${out.length > 5 ? '…' : ''}）。\n核准後這些任務維持原數值，下次修改時要調進範圍。確定送出？`)) return;
   }
-  state.changes.push(pNewChange({ type: 'params', before: Object.fromEntries(Object.keys(after).map(k => [k, pub.params[k] ?? (k === 'tierExp' ? V4C_TIER_EXP : undefined)])), after, note: String(data.get('note') || '').trim(), status: mode, submittedAt: mode === 'pending' ? new Date().toISOString() : null }));
+  const fields = { before: Object.fromEntries(Object.keys(after).map(k => [k, pub.params[k] ?? (k === 'tierExp' ? V4C_TIER_EXP : undefined)])), after, note: String(data.get('note') || '').trim(), status: mode, submittedAt: mode === 'pending' ? new Date().toISOString() : null };
+  if (exist) Object.assign(exist, fields); else state.changes.push(pNewChange({ type: 'params', ...fields }));
+  pParamsChangeId = null;
   v4cSave(state);
   pToast(mode === 'pending' ? '已送 PO 核准' : '已存成草稿');
   pRender();
@@ -777,23 +798,31 @@ function pOverviewView() {
   const scope = custom ? `入職 ${pOvFrom || '最早'} ～ ${pOvTo || '今天'}` : pOvCohort ? pOvMonthName(pOvCohort) : '全部梯次';
   const pending = state.changes.filter(c => c.status === 'pending').length;
   const mine = state.changes.filter(c => ['draft', 'returned'].includes(c.status) && c.createdBy === pMe().emp);
-  const returned = mine.filter(c => c.status === 'returned').length;
+  // 每一頁各一個提醒，點了直接到該頁
+  const todo = (status, text, cls = '') => [['tasks', '任務內容'], ['quiz', '適性測驗'], ['params', '系統參數']].map(([view, name]) => { const k = mine.filter(c => c.status === status && pTypeView(c) === view).length; return k ? `<button type="button" data-go="${view}" class="${cls}">${name}：<b>${k}</b> ${text} ›</button>` : ''; }).join('');
   const kpi = (v, l, sub = '') => `<div class="p-ov-kpi"><b>${v}</b><span>${l}</span>${sub ? `<small>${sub}</small>` : ''}</div>`;
   const countBy = (key, types) => Object.keys(types).map(k => [types[k], quizzed.filter(r => r[key] === k).length]);
   const cohorts = months.map(m => { const list = all.filter(r => pOvMonth(r.joined) === m); return { m, n: list.length, rate: pOvPct(sum('sysDone', list), sum('sysIn', list)), mgr: avg1(sum('mgrIn', list), list.length), prac: pOvPct(list.filter(r => r.prac > 0).length, list.length), rev: bizAvg('rev', list), left: leftRate(list) }; });
-  return `<div class="m-title p-title-row"><div><h1 class="m-serif">總覽</h1><p>各梯新人的任務、店長派發、AI 對練與業務成果</p></div></div>
+  return `<div class="m-title p-title-row"><div><h1 class="m-serif">總覽</h1><p>新人任務與業務成果的整體數字</p></div></div>
+    ${pending || mine.length ? `<div class="p-ov-todo">${pending ? `<button type="button" data-go="approvals"><b>${pending}</b> 張修改等 PO 核准 ›</button>` : ''}${todo('returned', '張被退回，請修改', 'is-red')}${todo('draft', '張草稿還沒送出')}</div>` : ''}
+    <p class="m-muted p-ov-note2">共 ${all.length} 位新人。示範數字（尚未接資料庫；業績、斡旋、委託正式版由業績系統帶入），只呈現統計。</p>
+    <div class="p-ov-kpis p-ov-kpis6">
+      ${kpi(all.length, '新人數')}
+      ${kpi(`${pOvPct(sum('sysDone', all), sum('sysIn', all))}%`, '系統任務完成率', `完成 ${sum('sysDone', all)}／派入 ${sum('sysIn', all)}`)}
+      ${kpi(`${pOvPct(sum('mgrDone', all), sum('mgrIn', all))}%`, '店長派發任務完成率', `派發 ${sum('mgrIn', all)}・完成 ${sum('mgrDone', all)}・每人 ${avg1(sum('mgrIn', all), all.length)} 件`)}
+      ${kpi(`${bizAvg('rev', all)} 萬`, '平均業績')}
+      ${kpi(`${bizAvg('med', all)} 件`, '平均斡旋')}
+      ${kpi(`${bizAvg('list', all)} 件`, '平均委託')}
+    </div>
+    <div class="p-ov-later"><b>以下為之後迭代</b><span>試行前不做，這裡先看方向；上面 6 個數字才是試行前要做的。</span></div>
     <div class="p-ov-filter">
       <div class="p-filter-row"><span class="p-filter-label">入職梯次</span><div class="p-pills" role="group" aria-label="入職梯次"><button type="button" data-ov-cohort="" aria-pressed="${!custom && !pOvCohort}">全部</button>${months.map(m => `<button type="button" data-ov-cohort="${m}" aria-pressed="${!custom && pOvCohort === m}">${pOvMonthName(m)}</button>`).join('')}</div></div>
       <div class="p-filter-row"><span class="p-filter-label">自訂日期</span><input type="date" id="p-ov-from" value="${pOvFrom}" aria-label="入職日期起"><span>～</span><input type="date" id="p-ov-to" value="${pOvTo}" aria-label="入職日期迄">${custom ? '<button type="button" class="m-btn-ghost" data-ov-cohort="">清除</button>' : ''}</div>
-      <p class="m-muted">目前看：<b>${scope}</b>，共 ${n} 位新人。示範數字（尚未接資料庫；斡旋、委託、業績、離職正式版由公司系統帶入），只呈現統計。</p>
+      <p class="m-muted">目前看：<b>${scope}</b>，共 ${n} 位新人。</p>
     </div>
-    ${pending || mine.length ? `<div class="p-ov-todo">${pending ? `<button type="button" data-go="approvals"><b>${pending}</b> 張修改等 PO 核准 ›</button>` : ''}${returned ? `<button type="button" data-go="${pTypeView(mine.find(c => c.status === 'returned'))}" class="is-red"><b>${returned}</b> 張被退回，請修改 ›</button>` : ''}${mine.length - returned ? `<button type="button" data-go="tasks"><b>${mine.length - returned}</b> 張草稿還沒送出 ›</button>` : ''}</div>` : ''}
-    <div class="p-ov-kpis p-ov-kpis6">
-      ${kpi(n, '新人數', `適性測驗完成 ${pOvPct(quizzed.length, n)}%`)}
-      ${kpi(`${pOvPct(sum('sysDone'), sum('sysIn'))}%`, '系統任務完成率', `完成 ${sum('sysDone')}／派入 ${sum('sysIn')}`)}
-      ${kpi(sum('mgrIn'), '店長派發任務', `完成率 ${pOvPct(sum('mgrDone'), sum('mgrIn'))}%・每人 ${avg1(sum('mgrIn'), n)} 件`)}
+    <div class="p-ov-kpis p-ov-kpis3">
+      ${kpi(`${pOvPct(quizzed.length, n)}%`, '適性測驗完成率', `${quizzed.length} 人完成`)}
       ${kpi(`${pOvPct(pracUsers, n)}%`, 'AI 對練使用率', `${pracUsers} 人・共 ${sum('prac')} 次`)}
-      ${kpi(`${bizAvg('rev')} 萬`, '平均業績', `斡旋 ${bizAvg('med')}・委託 ${bizAvg('list')} 件`)}
       ${kpi(`${leftRate()}%`, '離職率', `${rows.filter(r => r.biz && r.left).length} 人離職`)}
     </div>
     <section class="p-ov-card p-ov-block"><table class="m-table p-ov-cohorts"><thead><tr><th>各梯次比較</th><th>人數</th><th>系統任務完成率</th><th>店長派發（每人）</th><th>AI 對練使用率</th><th>平均業績（萬）</th><th>離職率</th></tr></thead><tbody>
@@ -876,6 +905,56 @@ function pOvCorrSection(rows) {
         <p class="p-ov-legend"><span><i class="p-ov-key"></i>在職</span><span><i class="p-ov-key is-left"></i>已離職</span><span><i class="p-ov-key is-line"></i>趨勢線</span><span>r = <b>${r1 == null ? '—' : r1.toFixed(2)}</b>（${pOvStrength(r1)}相關）</span></p></section>
     </div>
     <p class="m-muted p-ov-note">入職越久任務與業績都會越多，建議選單一梯次看；相關不代表因果。</p>`;
+}
+
+/* ---------- 新人任務狀況（RH-02，試行前） ----------
+   - PO 看得到每位新人；PM 只看分店彙總（個資範圍依 PRD Q4）。正式版由後端依身分決定回傳內容
+   - 用過 APP 的新人是這台瀏覽器的紀錄，其他是虛構示範資料 */
+const P_RK_DEMO = {
+  林予晴: { sysIn: 10, sysDone: 8, mgrIn: 4, mgrDone: 2, active: ['com_m_02', 'sal_m_04', '店長派發：整理本週拜訪筆記'], expired: ['店長派發：拜訪三家社區店家'], recent: [['dev_m_03', '12/22'], ['sal_m_03', '12/18']] },
+  陳柏宇: { sysIn: 6, sysDone: 3, mgrIn: 1, mgrDone: 1, active: ['dev_m_03', 'sal_m_02', 'com_m_02'], expired: [], recent: [['dev_m_02', '12/15'], ['店長派發：熟悉分店商圈', '12/10']] },
+  張雅婷: { sysIn: 16, sysDone: 14, mgrIn: 6, mgrDone: 5, active: ['com_m_03', 'sal_m_04'], expired: ['店長派發：補齊屋主聯絡紀錄'], recent: [['com_m_02', '12/24'], ['sal_m_03', '12/21']] },
+  黃俊傑: { sysIn: 2, sysDone: 1, mgrIn: 0, mgrDone: 0, active: ['sal_m_02'], expired: [], recent: [['com_m_01', '12/05']] }
+};
+let pRk = { area: '', branch: '', month: '' };
+function pRkRows() {
+  const pub = v4cPublished();
+  const name = x => (pub.tasks[x] ? pTaskName(x, pub) : x);
+  const md = iso => { const d = new Date(iso); return isNaN(d) ? '' : `${d.getMonth() + 1}/${String(d.getDate()).padStart(2, '0')}`; };
+  const assign = pJson('sinyi-formal-manager-tasks-v1', { tasks: [] }) || { tasks: [] };
+  return V4R_ROOKIES.map(r => {
+    const base = { name: r.name, branch: r.branch, area: V4R_REGION, joined: r.joined || v4cToday() };
+    const demo = P_RK_DEMO[r.name];
+    if (!v4rHasData(r.id) && demo) return { ...base, live: false, ...demo, active: demo.active.map(name), recent: demo.recent.map(([t, d]) => [name(t), d]) };
+    const verify = pR(r.id, 'sinyi-v4-task-verify-v1', {}) || {};
+    const log = (pR(r.id, 'sinyi-v4-task-log-v1', []) || []).filter(e => e.type === 'completed');
+    const mine = (assign.tasks || []).filter(t => t.member === r.id);
+    const done = new Set(log.filter(e => e.source === 'system').map(e => e.taskId));
+    const accepted = Object.keys(verify.accepted || {});
+    const mgr = t => `店長派發：${t.title}`;
+    return { ...base, live: v4rHasData(r.id), sysIn: accepted.length, sysDone: accepted.filter(id => done.has(id)).length, mgrIn: mine.length, mgrDone: mine.filter(t => t.status === 'done').length,
+      active: [...accepted.filter(id => !done.has(id)).map(name), ...mine.filter(t => ['todo', 'review'].includes(t.status)).map(mgr)],
+      expired: mine.filter(t => t.status === 'expired').map(mgr),
+      recent: [...log].sort((a, b) => String(b.at).localeCompare(String(a.at))).slice(0, 3).map(e => [pub.tasks[e.taskId] ? name(e.taskId) : (e.title || mine.find(t => t.id === e.taskId)?.title || e.taskId), md(e.at)]) };
+  });
+}
+function pRookiesView() {
+  const all = pRkRows();
+  const rows = all.filter(r => (!pRk.area || r.area === pRk.area) && (!pRk.branch || r.branch === pRk.branch) && (!pRk.month || pOvMonth(r.joined) === pRk.month));
+  const po = pIsPO();
+  const months = [...new Set(all.map(r => pOvMonth(r.joined)))].sort().reverse();
+  const rate = (a, b) => b ? `${pOvPct(a, b)}%<br><small class="m-muted">${a}／${b}</small>` : '—';
+  const pick = (key, label, opts) => `<label class="m-field">${label}<select data-rk="${key}"><option value="">全部</option>${opts.map(([v, l]) => `<option value="${v}" ${pRk[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
+  const lines = list => list.length ? `<ul class="p-rk-list">${list.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="m-muted">無</span>';
+  const sum = (list, k) => list.reduce((s, r) => s + r[k], 0);
+  const groups = Object.keys(V4R_BRANCHES).map(b => [b, rows.filter(r => r.branch === b)]).filter(([, l]) => l.length);
+  const table = po
+    ? `<thead><tr><th>新人</th><th>系統任務完成率</th><th>店長派發完成率</th><th>進行中的任務</th><th>已失效的店長派發任務</th><th>最近完成</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${pEsc(r.name)}</b><br><small class="m-muted">${pEsc(V4R_BRANCHES[r.branch])}・${pOvMonthName(pOvMonth(r.joined))}${r.live ? '' : '<br>示範資料'}</small></td><td>${rate(r.sysDone, r.sysIn)}</td><td>${rate(r.mgrDone, r.mgrIn)}</td><td>${lines(r.active.map(pEsc))}</td><td>${lines(r.expired.map(pEsc))}</td><td>${lines(r.recent.map(([t, d]) => `${pEsc(t)} <small class="m-muted">${pEsc(d)}</small>`))}</td></tr>`).join('')}`
+    : `<thead><tr><th>分店</th><th>新人數</th><th>系統任務完成率</th><th>店長派發完成率</th><th>進行中的任務</th><th>已失效的店長派發任務</th></tr></thead><tbody>${groups.map(([b, l]) => `<tr><td><b>${pEsc(V4R_BRANCHES[b])}</b></td><td>${l.length}</td><td>${rate(sum(l, 'sysDone'), sum(l, 'sysIn'))}</td><td>${rate(sum(l, 'mgrDone'), sum(l, 'mgrIn'))}</td><td>${l.reduce((s, r) => s + r.active.length, 0)} 件</td><td>${l.reduce((s, r) => s + r.expired.length, 0)} 件</td></tr>`).join('')}`;
+  return `<div class="m-title"><h1 class="m-serif">新人任務狀況</h1><p>${po ? '每位新人的任務完成率、手上的任務和最近完成的任務。' : '各分店的任務完成狀況。個別新人的明細只有 PO 看得到。'}</p></div>
+    <div class="p-rk-filter">${pick('area', '區', [[V4R_REGION, V4R_REGION]])}${pick('branch', '分店', Object.entries(V4R_BRANCHES))}${pick('month', '入職月份', months.map(m => [m, pOvMonthName(m)]))}</div>
+    <p class="m-muted p-count">共 ${rows.length} 位新人。系統任務沒有期限，只有店長派發的任務會失效。</p>
+    <div class="m-table-wrap"><table class="m-table p-rk-table">${table}${rows.length ? '' : '<tr><td colspan="6" class="m-muted">沒有符合的新人</td></tr>'}</tbody></table></div>`;
 }
 
 /* ---------- 第二批：版本紀錄（預覽） ---------- */
@@ -998,7 +1077,7 @@ function pBind(main) {
     taskForm.addEventListener('submit', e => { e.preventDefault(); pSubmitTask(taskForm, e.submitter?.dataset.mode || 'draft'); });
   }
   // 待派順序
-  on('[data-panel]', b => { pTaskPanel = b.dataset.panel || null; pOrderWork = null; pOrderSel = new Set(); pOrderQ = ''; pOrderFlash = []; pImport = null; pRender(); window.scrollTo({ top: 0 }); });
+  on('[data-panel]', b => { pTaskPanel = b.dataset.panel || null; pOrderWork = null; pOrderChangeId = null; pOrderSel = new Set(); pOrderQ = ''; pOrderFlash = []; pImport = null; pRender(); window.scrollTo({ top: 0 }); });
   // 搜尋：打字時重畫，游標留在搜尋框
   const keepTyping = (id, set) => { const el = main.querySelector('#' + id); if (!el) return; el.addEventListener('input', () => { set(el.value); const at = el.selectionStart; pRender(); const again = document.getElementById(id); again.focus(); again.setSelectionRange(at, at); }); };
   keepTyping('p-task-q', v => { pFilter.q = v; pPage = 1; });
@@ -1050,7 +1129,7 @@ function pBind(main) {
     });
   });
   on('[data-order-save]', b => pSaveOrder(b.dataset.orderSave));
-  on('[data-order-cancel]', () => { pOrderWork = null; pTaskPanel = null; pRender(); });
+  on('[data-order-cancel]', () => { pOrderWork = null; pOrderChangeId = null; pTaskPanel = null; pRender(); });
   // 匯入
   on('[data-template]', pTemplate);
   main.querySelector('[data-import-file]')?.addEventListener('change', e => {
@@ -1074,12 +1153,12 @@ function pBind(main) {
   });
   on('[data-q-add]', b => {
     const w = quizWork(), part = b.dataset.qAdd;
-    const q = { id: Math.max(0, ...w.map(x => x.id), ...V4C_BASE_QUIZ.map(x => x.id)) + 1, part, facet: '', type: 'single', targetCount: 1, category: '', title: '', hint: P_QHINT.single, options: pQuizTypes(part).map(k => ({ key: k, rawText: '' })) };
+    const q = { id: Math.max(0, ...w.map(x => x.id), ...V4C_BASE_QUIZ.map(x => x.id)) + 1, part, facet: '', type: 'single', targetCount: 1, category: '', title: '', hint: P_QHINT.single, options: pQuizTypes(part).map(k => ({ key: k, headline: '', rawText: '' })) };
     const last = w.map(x => x.part).lastIndexOf(part);
     w.splice(last + 1, 0, q);
     pQuizBackup = null; pQuizEdit = last + 1; pRender(); window.scrollTo({ top: 0 });
   });
-  on('[data-q-done]', () => { pQuizCollect(); const q = pQuizWork[pQuizEdit]; if (!q.title.trim()) return pToast('請填寫題目'); if (q.options.some(o => !v4qText(o))) return pToast('選項文字不可空白'); const ke = pQuizKeyErrors(q); if (ke.length) return pToast(ke[0]); pQuizEdit = null; pQuizBackup = null; pRender(); });
+  on('[data-q-done]', () => { pQuizCollect(); const q = pQuizWork[pQuizEdit]; if (!q.title.trim()) return pToast('請填寫題目'); if (q.options.some(o => !v4qHead(q, o).trim())) return pToast('選項小標不可空白'); if (q.options.some(o => !v4qText(o))) return pToast('選項說明不可空白'); const ke = pQuizKeyErrors(q); if (ke.length) return pToast(ke[0]); pQuizEdit = null; pQuizBackup = null; pRender(); });
   on('[data-q-cancel]', () => { if (pQuizBackup) pQuizWork[pQuizEdit] = pQuizBackup; else pQuizWork.splice(pQuizEdit, 1); pQuizEdit = null; pQuizBackup = null; pRender(); });
   on('[data-quiz-edit]', b => { const c = pState().changes.find(x => x.id === b.dataset.quizEdit); if (!c) return; pQuizWork = pClone(c.after); pQuizChangeId = c.id; pQuizEdit = null; if (typeof adminGo === 'function') adminGo('quiz', true); else pGo('quiz', true); });
   on('[data-quiz-cancel]', () => { if (!confirm('放棄這次所有題目的修改？')) return; pQuizWork = null; pQuizChangeId = null; pRender(); });
@@ -1089,13 +1168,6 @@ function pBind(main) {
     quizForm.addEventListener('change', e => {
       if (e.target.tagName !== 'SELECT') return pQuizCollect();
       const q = pQuizWork[pQuizEdit];
-      // 選項類型：選到別列已用的類型 → 兩列交換
-      if (e.target.matches('[data-opt-key]')) {
-        const j = Number(e.target.dataset.optKey), old = q.options[j].key, other = q.options.findIndex((o, x) => x !== j && o.key === e.target.value);
-        pQuizCollect();
-        if (other >= 0) q.options[other].key = old;
-        return pRender();
-      }
       pQuizCollect();
       if (e.target.dataset.k === 'type') { q.hint = P_QHINT[q.type]; if (q.type === 'worst') q.facet = 'worst'; else if (q.facet === 'worst') q.facet = ''; }
       if (e.target.dataset.k === 'part') pQuizFitOptions(q);
@@ -1111,6 +1183,19 @@ function pBind(main) {
     if (c?.type === 'quiz') { const e = pQuizValidate(c.after); if (e.length) return pToast(e[0]); }
     if (c) { c.status = 'pending'; c.submittedAt = new Date().toISOString(); c.feedback = c.feedback || ''; v4cSave(state); pToast('已送 PO 核准'); pRender(); }
   });
+  // 繼續修改：系統參數、待派順序的草稿或被退回的單，更新同一張
+  on('[data-resume]', b => {
+    const c = pState().changes.find(x => x.id === b.dataset.resume && ['draft', 'returned'].includes(x.status));
+    if (!c) return;
+    if (c.type === 'params') pParamsChangeId = c.id;
+    else {
+      const order = v4cPublished().order;
+      pOrderWork = Object.fromEntries(Object.keys(V4C_ROUTES).map(r => { const cur = order[r] || [], list = (c.after || {})[r] || []; return [r, [...list.filter(id => cur.includes(id)), ...cur.filter(id => !list.includes(id))]]; }));
+      pOrderChangeId = c.id; pOrderSel = new Set(); pOrderQ = ''; pOrderFlash = []; pTaskPanel = 'order';
+    }
+    pShowChanges = false; pRender(); window.scrollTo({ top: 0 });
+  });
+  on('[data-params-cancel]', () => { pParamsChangeId = null; pRender(); });
   on('[data-drop]', b => { if (!confirm('確定刪除這張變更單？')) return; const state = pState(); state.changes = state.changes.filter(x => x.id !== b.dataset.drop); v4cSave(state); pToast('已刪除'); pRender(); });
   on('[data-approve]', b => pDecide(b.dataset.approve, true));
   on('[data-return]', b => pDecide(b.dataset.return, false, b.closest('.m-card').querySelector('[data-feedback]')?.value.trim()));
@@ -1124,6 +1209,7 @@ function pBind(main) {
     pRender();
   });
   document.getElementById('p-export')?.addEventListener('click', pExport);
+  main.querySelectorAll('[data-rk]').forEach(s => s.addEventListener('change', () => { pRk[s.dataset.rk] = s.value; pRender(); }));
   // 總覽
   main.querySelector('#p-ov-x')?.addEventListener('change', e => { pOvX = e.target.value; pRender(); });
   main.querySelector('#p-ov-y')?.addEventListener('change', e => { pOvY = e.target.value; pRender(); });
@@ -1133,14 +1219,22 @@ function pBind(main) {
 }
 
 // 版本紀錄（第二批）、使用統計（第三批）還沒開發，不放進選單；程式先保留
-const P_VIEWS = { home: pOverviewView, tasks: pTasksView, quiz: pQuizView, params: pParamsView, approvals: pApprovalsView };
+const P_VIEWS = { home: pOverviewView, rookies: pRookiesView, tasks: pTasksView, quiz: pQuizView, params: pParamsView, approvals: pApprovalsView };
 // 12/7：變更單種類對應的頁面（總覽的待辦按鈕用）
 function pTypeView(c) { return !c ? 'tasks' : c.type === 'quiz' ? 'quiz' : c.type === 'params' ? 'params' : 'tasks'; }
 // 12/7：有還沒存的修改（換頁、切身分前提醒）
 function pHasWork() {
   if (pEditing || pImport || pQuizWork) return true;
+  const pf = document.getElementById('p-params-form');
+  if (pf && [...pf.elements].some(el => el.tagName === 'INPUT' && el.value !== el.defaultValue)) return true;
   if (pOrderWork) { const pub = v4cPublished(); return Object.keys(pOrderWork).some(r => JSON.stringify(pOrderWork[r]) !== JSON.stringify(pub.order[r] || [])); }
   return false;
+}
+// 放棄還沒存的修改（切換身分時確認後使用）
+function pDropWork() {
+  pEditing = null; pImport = null; pQuizWork = null; pQuizEdit = null; pQuizBackup = null; pQuizChangeId = null;
+  pOrderWork = null; pOrderChangeId = null; pParamsChangeId = null; pTaskPanel = null;
+  document.getElementById('p-params-form')?.reset();
 }
 function pPendingCount() { return pState().changes.filter(c => c.status === 'pending').length; }
 function pRender() {
@@ -1158,6 +1252,7 @@ function pGo(view, keepWork) {
   pImport = null;
   pOrderWork = null; pOrderSel = new Set(); pOrderQ = ''; pPage = 1;
   pTaskPanel = null;
+  pOrderChangeId = null; pParamsChangeId = null;
   pShowChanges = false;
   if (!keepWork) { pQuizWork = null; pQuizChangeId = null; pQuizEdit = null; pQuizBackup = null; }
   pRender();

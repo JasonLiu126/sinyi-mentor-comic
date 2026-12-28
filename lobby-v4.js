@@ -68,7 +68,6 @@ function v4BuildHud() {
     </div>
     <div class="v4-hud-wallet" aria-label="資源">
       <div class="v4-chip is-coins" title="金幣">${V4_ICON.coin}<span id="v4-hud-coins">0</span></div>
-      <div class="v4-chip is-tickets" title="盲盒券">${V4_ICON.ticket}<span id="v4-hud-tickets">0</span></div>
     </div>
     <div class="v4-hud-actions"></div>`;
   const shell = document.getElementById('app-shell');
@@ -161,7 +160,6 @@ function v4RenderHud() {
   set('v4-hud-level', p.level);
   set('v4-hud-name', p.name);
   set('v4-hud-coins', p.coins.toLocaleString());
-  set('v4-hud-tickets', p.tickets);
   const bar = document.getElementById('v4-hud-exp');
   if (bar) bar.style.width = p.expPct + '%';
   const avatar = document.getElementById('v4-hud-avatar');

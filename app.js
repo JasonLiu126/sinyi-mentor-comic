@@ -3561,7 +3561,11 @@ let isQuizCompleted = false;
       if (bottomNav) bottomNav.classList.remove('hidden');
 
       switchTab('tab-tasks');
-      showCustomToast(`🎉 歡迎啟航！已為你開啟【${devStyleDefinitions[currentSelectedDevCode].name}】任務線！`, '🚀');
+      // 12/24 PO：歡迎提示改由開發隊友打招呼
+      const buddy = squadForDevCode(currentSelectedDevCode);
+      const hour = new Date().getHours();
+      const hello = hour >= 5 && hour < 12 ? '早啊' : hour >= 12 && hour < 18 ? '午安' : '晚安';
+      showCustomToast(`${buddy ? buddy.name + '：' : ''}${hello}，${v4Player().name}！`, '👋');
     }
 
     function openModal(id) {
@@ -3604,8 +3608,8 @@ let isQuizCompleted = false;
     function quizOptionBody(q, opt) {
       const base = (typeof V4C_BASE_QUIZ !== 'undefined' ? V4C_BASE_QUIZ : []).find(x => x.id === q.id);
       const head = opt.headline || base?.options.find(o => o.key === opt.key)?.headline || '';
-      const text = cleanOptionText(opt.rawText);
-      return head ? `<span class="quiz-opt-body"><strong class="quiz-opt-head">${head}</strong><span class="quiz-opt-desc">${text}</span></span>` : `<span>${text}</span>`;
+      const text = v4cEsc(cleanOptionText(opt.rawText));
+      return head ? `<span class="quiz-opt-body"><strong class="quiz-opt-head">${v4cEsc(head)}</strong><span class="quiz-opt-desc">${text}</span></span>` : `<span>${text}</span>`;
     }
 
     function renderQuizQuestion() {

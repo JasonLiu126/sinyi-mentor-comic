@@ -61,7 +61,14 @@ const aRawMGo = mGo, aRawPGo = pGo;
 mGo = (view, ...rest) => { const r = aRawMGo(view, ...rest); if (M_VIEWS[view]) aMark(view); return r; };
 pGo = (view, ...rest) => { const r = aRawPGo(view, ...rest); if (P_VIEWS[view]) aMark(view); return r; };
 document.querySelectorAll('.m-side [data-view]').forEach(b => b.addEventListener('click', () => adminGo(b.dataset.view)));
-document.getElementById('a-role').addEventListener('change', e => aApplyRole(aSetRole(e.target.value)));
+document.getElementById('a-role').addEventListener('change', e => {
+  // 12/28：切換身分前也要提醒還沒存的修改；按取消就留在原本的身分
+  if (aRole().kind === 'pm' && pHasWork()) {
+    if (!confirm('有還沒存的修改，離開後會不見。確定要離開嗎？')) { e.target.value = aRole().key; return; }
+    pDropWork();
+  }
+  aApplyRole(aSetRole(e.target.value));
+});
 document.getElementById('m-reset')?.addEventListener('click', () => { mResetDemo(); aApplyRole(aRole()); });
 // 其他分頁（新人 APP、另一個後台分頁）更新資料時自動刷新；輸入中不打斷
 window.addEventListener('storage', e => {

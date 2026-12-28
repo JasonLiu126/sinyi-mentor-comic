@@ -269,3 +269,19 @@ input[type=checkbox], input[type=radio] { accent-color: var(--a-blue); width: 16
 
 /* 12/7：審核收件匣顯示 PM 寫給店長的審核說明 */
 .m-review-note { margin: 0 0 8px; padding: 8px 12px; background: #eef4ff; border-left: 3px solid #2f6fed; border-radius: 4px; font-size: 13px; color: #1f2a44; }
+/* 12/28：測驗選項小標、總覽分段、新人任務狀況 */
+.p-opt { grid-template-columns: 72px 180px 1fr; align-items: center; }
+.p-opt > b { font-weight: 600; font-size: 14px; }
+.p-opt-head { margin-bottom: 4px; font-size: 12px; color: var(--muted); }
+.p-ov-later { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 6px 0 18px; padding: 12px 14px; border-left: 4px solid #8A8886; background: var(--a-head); font-size: 13px; }
+.p-ov-later b { font-size: 16px; font-weight: 600; }
+.p-ov-later span { color: var(--muted); }
+.p-rk-filter { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 14px; }
+.p-rk-filter .m-field { width: 180px; }
+.p-rk-table td { vertical-align: top; }
+.p-rk-table th { white-space: normal; }
+.p-rk-list { margin: 0; padding-left: 16px; }
+@media (max-width: 720px) { .p-opt { grid-template-columns: 1fr; } .p-opt-head { display: none; } }
+.m-main { min-width: 0; }
+.p-ov-note2 { margin: 0 0 12px; }
+.p-rk-table { min-width: 860px; }

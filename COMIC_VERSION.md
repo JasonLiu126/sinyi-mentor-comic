@@ -287,3 +287,28 @@
 - PO：社區勘查先隱藏（店長審核方式還要想）。task-verify-v4.js 加 `V4_HIDDEN_TASKS = {dev_m_01}`、`window.V4_HIDE_SURVEY = true`：任務庫不派、已派的也不算在任務庫，日誌／主城任務列／能力值都不會出現；formal-local.js 地圖勘查任務卡直接隱藏。程式都保留，要恢復把 V4_HIDDEN_TASKS 清空、V4_HIDE_SURVEY 改 false。快取 task-verify m1209h、formal-local sq27i。備份 backups/before-hide-survey-2026-12-09/。
 - UI Flow 拿掉勘查畫面：C07、C14、D07～D26、E08；cap-map-v2／cap-bc-v2／cap-claim／cap-return／cap-e-task 拿掉勘查段，重拍 A～F 有主城／日誌／地圖的畫面；C04 改用 C04-journal。共 82 個畫面。總覽圖地圖列只留冒險地圖。原本含勘查的 boards 設定備份在 docs/ui-flow/_inv/boards-with-survey-2026-12-09.mjs。規格文件同步。
 - PO：UIUX 開線上第一階段版會吃到原本紀錄、跳過適性測驗。原因：線上完整版（/sinyi-mentor-comic/）與第一階段版（/sinyi-mentor-comic/phase1/）同網域，localStorage 共用。新增 storage-scope.js（所有 html 最前面載入）：網址有 /phase1/ 時 localStorage 全部加前綴 `p1:`，第一階段版自己一份紀錄；網址加 `?reset=1` 會清掉這一版紀錄重新跑。本機 4324 不受影響（加 `?p1scope` 可在本機模擬）。紀錄仍存在各自瀏覽器，不同電腦本來就不共用。備份 backups/before-storage-scope-2026-12-09/。
+
+## 2026-12-24 主城任務列（PO 定案 Q5、Q8）
+
+- 沒有任務時，任務列顯示「目前沒有進行中的任務」，右側不顯示小標籤。
+- 點任務列進冒險日誌「冒險任務」時，篩選一律回到「全部」；點隊友仍會先選好開發或銷售。
+- 改 squad-ui.js，快取版號升到 sq34。兩版一起改；備份 backups/main-city-q5-q8-2026-12-24/。尚未推上 GitHub。
+
+## 2026-12-24 主城歡迎提示（PO 定案 Q2～Q4）
+
+- 鑑定完第一次進主城，改由開發隊友打招呼（例如「巴洛：早啊，新星！」），依時間說早啊／午安／晚安。改 app.js（m1224），兩版一起改。
+- 公會旗幟沿用翅膀旗，沒有改動。
+- 票券：第一階段版主城不顯示（lobby-v4 sq28、squad-theme sq55）；完整版有抽 IP，保留。
+- 角色描述最多兩行：9 句在 375 寬實測都是兩行，文字沒有改。
+- 備份 backups/main-city-q2-q4-2026-12-24/。尚未推上 GitHub。
+
+## 2026-12-28 PM 後台對齊 PRD（PO 指示「兩邊都改」）
+
+- 適性測驗：選項加「小標」欄（必填，最多 10 字），PO 差異表、新人 APP 同步；選項類型固定，不能換。
+- 計分規則不能改：作答方式選單不再寫分數，分數只在唯讀的「計分規則」說明。
+- 系統參數、待派順序的草稿與被退回的單可「繼續修改」（更新同一張）；匯入單請刪除後重新上傳。
+- 總覽待辦：每一頁各一個提醒，點了到該頁。
+- 總覽：上方只放試行前的 6 個數字；梯次篩選、比較、相關分析、測驗類型比例等移到「以下為之後迭代」。
+- 新增「新人任務狀況」（RH-02）：PO 看每位新人，PM 只看分店彙總；可依區、分店、入職月份篩選。
+- 系統參數沒存就換頁、從 PM／PO 切到其他身分，都會先跳確認；按取消留在原本的身分。
+- 改 pm.js、admin.js、admin.html、admin-clean.css、app.js（選項文字跳脫）。只改第一階段版；備份 backups/before-pm-prd-align-2026-12-28/。尚未推上 GitHub。
