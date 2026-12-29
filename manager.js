@@ -111,9 +111,10 @@ function mScope() {
   return mRookies().filter(r => v.role === 'area' ? (v.branchFilter === 'all' || r.branch === v.branchFilter) : r.branch === v.branch)
     .sort((a, b) => String(a.emp).localeCompare(String(b.emp)));
 }
-// 11/25：區主管只能看、不能審核；派發任務只能取消自己派的
+// 11/25：區主管只能看、不能審核；12/29：區主管也不能派發、不能取消派發任務
 const mCanReview = () => mViewer().role !== 'area';
-const mCanCancel = t => (t.byKey || `store:${mRookies().find(r => r.id === t.member)?.branch}`) === mViewer().key; // 舊資料沒有派發人，視為新人所屬分店店長派的
+const mCanAssign = () => mViewer().role !== 'area';
+const mCanCancel = t => mCanAssign() && ((t.byKey !== 'area' && t.byKey) || `store:${mRookies().find(r => r.id === t.member)?.branch}`) === mViewer().key; // 舊資料沒有派發人或是區主管派的，視為新人所屬分店店長派的
 function mSelected() {
   const scope = mScope();
   return scope.find(r => r.id === mViewer().rookie) || scope[0] || null;
@@ -332,7 +333,7 @@ function mAssignView() {
   const skillOptions = sel => `<option value="">（不選）</option>${Object.entries(V4C_SKILLS).map(([gk, g]) => `<optgroup label="${g.label}">${Object.entries(g.items).map(([k, n]) => `<option value="${gk}:${k}" ${sel === `${gk}:${k}` ? 'selected' : ''}>${n}（${g.label}）</option>`).join('')}</optgroup>`).join('')}`;
   const abilityRow = (i, w, sel = '') => `<div class="m-ability-row"><select name="ability${i}">${skillOptions(sel)}</select><input type="number" name="weight${i}" min="0" max="100" step="10" value="${w}"><span>%</span></div>`;
   const counts = Object.fromEntries(['todo', 'review', 'done', 'expired', 'cancelled'].map(k => [k, state.tasks.filter(t => scopeIds.includes(t.member) && t.status === k).length]));
-  return mTitle('派發任務', `派發後直接進新人的任務庫，新人不能拒絕。每位新人每天最多 ${limits.perDay} 件、經驗合計 ${limits.expPerDay}、進行中最多 ${limits.active} 件。完成後發經驗＋你設定的金幣。`) + mBranchPicker()
+  return mTitle('派發任務', `派發後直接進新人的任務庫，新人不能拒絕。每位新人每天最多 ${limits.perDay} 件、經驗合計 ${limits.expPerDay}、進行中最多 ${limits.active} 件。完成後發經驗＋你設定的金幣。`)
     + mPanel('新增任務', `<form id="m-assign-form" class="m-assign-form">
         <div class="m-form-row"><label class="m-field">任務名稱<input name="title" required maxlength="80" placeholder="例如：整理松智路社區的近期成交"></label>
           <label class="m-field">任務類型<select name="category">${M_CATEGORIES.map(c => `<option>${c}</option>`).join('')}</select></label></div>
@@ -425,7 +426,7 @@ function mAct(card, act) {
       if (!['todo', 'review'].includes(t.status)) return;
       if (!mCanCancel(t)) { mToast('只有派發的人可以取消這個任務'); return; }
       if (!confirm(`確定要取消「${t.title}」嗎？取消後新人拿不到這個任務的獎勵。`)) return;
-      t.status = 'cancelled'; mLog(t.member, { type: 'cancelled', source: 'assign', taskId: id, title: t.title, feedback: `${mViewer().role === 'area' ? '區主管' : '店長'}取消` }); mToast('已取消任務');
+      t.status = 'cancelled'; mLog(t.member, { type: 'cancelled', source: 'assign', taskId: id, title: t.title, feedback: '店長取消' }); mToast('已取消任務');
     }
     else {
       if (t.status !== 'review') return;
@@ -474,6 +475,7 @@ function mSubmitSync(form) {
 }
 
 function mSubmitAssign(form) {
+  if (!mCanAssign()) { mToast('只有店長可以派發任務'); return; } // 後端也要擋
   const data = new FormData(form), members = data.getAll('member');
   const limits = mParams();
   const title = String(data.get('title')).trim(), description = String(data.get('description')).trim(), detail = String(data.get('detail') || '').trim(), due = String(data.get('due') || '');

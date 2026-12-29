@@ -1,6 +1,6 @@
 /* =========================================================
    合併後台：店長、區主管、PM、PO 用同一個網址，登入後依身分顯示不同選單
-   - 店長／區主管：manager.js 的畫面（總覽、審核、新人、派發任務）
+   - 店長／區主管：manager.js 的畫面（總覽、審核、新人、派發任務；區主管沒有派發任務）
    - PM／PO：pm.js 的畫面（任務內容、適性測驗、系統參數、PO 核准）
    - 正式版：SSO 登入 → 後端依人事資料（店長、區主管）與管理權限功能（PM、PO）回傳身分；
      沒有任何身分顯示「沒有後台權限」，每支 API 由後端再檢查身分
@@ -34,11 +34,13 @@ function aSetRole(key) {
   return role;
 }
 const aOwner = view => (P_VIEWS[view] ? 'pm' : (M_VIEWS[view] ? 'manager' : null));
+// 12/29：區主管不能派發、不能取消，所以沒有「派發任務」頁
+const aCanView = (role, view) => aOwner(view) === role.kind && !(role.key === 'area' && view === 'assign');
 function adminGo(view, keepWork) {
   const role = aRole();
   // 12/7：PM 後台有還沒存的修改，換頁前先提醒
   if (role.kind === 'pm' && !keepWork && typeof pHasWork === 'function' && pHasWork() && !confirm('有還沒存的修改，離開後會不見。確定要離開嗎？')) { document.querySelectorAll('.m-side [data-view]').forEach(b => { if (b.dataset.view === pView) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); }); return; }
-  if (aOwner(view) !== role.kind) view = A_HOME[role.kind]; // 沒權限的畫面一律回到該身分的首頁
+  if (!aCanView(role, view)) view = A_HOME[role.kind]; // 沒權限的畫面一律回到該身分的首頁
   document.querySelectorAll('.m-side [data-view]').forEach(b => { if (b.dataset.view === view) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current'); });
   history.replaceState(null, '', location.pathname + '#' + view);
   if (role.kind === 'pm') pGo(view, keepWork); else mGo(view);
@@ -48,6 +50,7 @@ function adminGo(view, keepWork) {
 }
 function aApplyRole(role, view) {
   document.querySelectorAll('[data-for]').forEach(el => { el.hidden = el.dataset.for !== role.kind; });
+  document.querySelector('.m-side [data-view="assign"]').style.display = aCanView(role, 'assign') ? '' : 'none'; // 選單按鈕的樣式會蓋掉 hidden，所以直接設 display
   const av = document.getElementById('a-avatar'); // 右上角的身分縮寫
   if (av) av.textContent = role.key.startsWith('store') ? '店' : role.key === 'area' ? '區' : role.key.startsWith('po') ? 'PO' : 'PM';
   const sel = document.getElementById('a-role');

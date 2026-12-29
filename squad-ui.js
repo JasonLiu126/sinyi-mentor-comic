@@ -465,6 +465,7 @@ function squadBuildDash() {
     quests: () => {
       // 12/8：有店長指派待辦時，進冒險日誌直接開「店長指派」分頁，否則開「系統任務」
       const pane = dash.querySelector('.squad-city-quest').classList.contains('is-assigned') ? 'assigned' : 'system';
+      if (pane === 'system' && typeof v4QuestFilter !== 'undefined') v4QuestFilter = 'all'; // 12/24 PO：從任務列進去一律看「全部」，不沿用上次的篩選
       if (typeof v4JournalOpen === 'function') v4JournalOpen(pane); else switchTab('tab-tasks');
     },
     profile: () => switchTab('tab-handbook'),
@@ -546,11 +547,11 @@ function squadRenderDash() {
     squadPaintSalesCharacter(salesArt, salesCode);
   }
 
-  const quest = v4CurrentMainQuest();
   const questBtn = dash.querySelector('.squad-city-quest');
   const progress = dash.querySelector('.squad-city-quest-progress');
   // 12/7 PO 決議（試做）：有店長指派且還沒做的任務時，主城任務列優先顯示它
   const assigned = squadAssignedTodo();
+  progress.hidden = false;
   if (assigned.length) {
     const next = assigned[0];
     questBtn.classList.add('is-assigned');
@@ -564,8 +565,8 @@ function squadRenderDash() {
       dash.querySelector('#squad-city-quest-title').textContent = (items[0].status === 'approved' ? '可領取獎勵：' : '') + items[0].slot.title;
       progress.innerHTML = `進行中 <span id="squad-city-quest-count">${items.length}</span>`;
     } else {
-      dash.querySelector('#squad-city-quest-title').textContent = quest.current?.title || '目前沒有進行中的任務';
-      progress.innerHTML = `主線 <span id="squad-city-quest-count">${quest.done} / ${quest.total}</span>`;
+      dash.querySelector('#squad-city-quest-title').textContent = '目前沒有進行中的任務';
+      progress.hidden = true; // 12/24 PO：沒有任務時不顯示小標籤
     }
   }
   const badge = dash.querySelector('#squad-city-assigned');

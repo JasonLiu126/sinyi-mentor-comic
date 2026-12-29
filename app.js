@@ -3535,7 +3535,11 @@ let isQuizCompleted = false;
       if (bottomNav) bottomNav.classList.remove('hidden');
 
       switchTab('tab-tasks');
-      showCustomToast(`🎉 歡迎啟航！已為你開啟【${devStyleDefinitions[currentSelectedDevCode].name}】任務線！`, '🚀');
+      // 12/24 PO：歡迎提示改由開發隊友打招呼
+      const buddy = squadForDevCode(currentSelectedDevCode);
+      const hour = new Date().getHours();
+      const hello = hour >= 5 && hour < 12 ? '早啊' : hour >= 12 && hour < 18 ? '午安' : '晚安';
+      showCustomToast(`${buddy ? buddy.name + '：' : ''}${hello}，${v4Player().name}！`, '👋');
     }
 
     function openModal(id) {
