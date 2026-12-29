@@ -908,7 +908,7 @@ function pOvCorrSection(rows) {
 }
 
 /* ---------- 新人任務狀況（RH-02，試行前） ----------
-   - PO 看得到每位新人；PM 只看分店彙總（個資範圍依 PRD Q4）。正式版由後端依身分決定回傳內容
+   - 12/29：PM、PO 都看得到每位新人；PM 和 PO 只差核准、退回修改、匯出新人明細
    - 用過 APP 的新人是這台瀏覽器的紀錄，其他是虛構示範資料 */
 const P_RK_DEMO = {
   林予晴: { sysIn: 10, sysDone: 8, mgrIn: 4, mgrDone: 2, active: ['com_m_02', 'sal_m_04', '店長派發：整理本週拜訪筆記'], expired: ['店長派發：拜訪三家社區店家'], recent: [['dev_m_03', '12/22'], ['sal_m_03', '12/18']] },
@@ -941,17 +941,12 @@ function pRkRows() {
 function pRookiesView() {
   const all = pRkRows();
   const rows = all.filter(r => (!pRk.area || r.area === pRk.area) && (!pRk.branch || r.branch === pRk.branch) && (!pRk.month || pOvMonth(r.joined) === pRk.month));
-  const po = pIsPO();
   const months = [...new Set(all.map(r => pOvMonth(r.joined)))].sort().reverse();
   const rate = (a, b) => b ? `${pOvPct(a, b)}%<br><small class="m-muted">${a}／${b}</small>` : '—';
   const pick = (key, label, opts) => `<label class="m-field">${label}<select data-rk="${key}"><option value="">全部</option>${opts.map(([v, l]) => `<option value="${v}" ${pRk[key] === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>`;
   const lines = list => list.length ? `<ul class="p-rk-list">${list.map(x => `<li>${x}</li>`).join('')}</ul>` : '<span class="m-muted">無</span>';
-  const sum = (list, k) => list.reduce((s, r) => s + r[k], 0);
-  const groups = Object.keys(V4R_BRANCHES).map(b => [b, rows.filter(r => r.branch === b)]).filter(([, l]) => l.length);
-  const table = po
-    ? `<thead><tr><th>新人</th><th>系統任務完成率</th><th>店長派發完成率</th><th>進行中的任務</th><th>已失效的店長派發任務</th><th>最近完成</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${pEsc(r.name)}</b><br><small class="m-muted">${pEsc(V4R_BRANCHES[r.branch])}・${pOvMonthName(pOvMonth(r.joined))}${r.live ? '' : '<br>示範資料'}</small></td><td>${rate(r.sysDone, r.sysIn)}</td><td>${rate(r.mgrDone, r.mgrIn)}</td><td>${lines(r.active.map(pEsc))}</td><td>${lines(r.expired.map(pEsc))}</td><td>${lines(r.recent.map(([t, d]) => `${pEsc(t)} <small class="m-muted">${pEsc(d)}</small>`))}</td></tr>`).join('')}`
-    : `<thead><tr><th>分店</th><th>新人數</th><th>系統任務完成率</th><th>店長派發完成率</th><th>進行中的任務</th><th>已失效的店長派發任務</th></tr></thead><tbody>${groups.map(([b, l]) => `<tr><td><b>${pEsc(V4R_BRANCHES[b])}</b></td><td>${l.length}</td><td>${rate(sum(l, 'sysDone'), sum(l, 'sysIn'))}</td><td>${rate(sum(l, 'mgrDone'), sum(l, 'mgrIn'))}</td><td>${l.reduce((s, r) => s + r.active.length, 0)} 件</td><td>${l.reduce((s, r) => s + r.expired.length, 0)} 件</td></tr>`).join('')}`;
-  return `<div class="m-title"><h1 class="m-serif">新人任務狀況</h1><p>${po ? '每位新人的任務完成率、手上的任務和最近完成的任務。' : '各分店的任務完成狀況。個別新人的明細只有 PO 看得到。'}</p></div>
+  const table = `<thead><tr><th>新人</th><th>系統任務完成率</th><th>店長派發完成率</th><th>進行中的任務</th><th>已失效的店長派發任務</th><th>最近完成</th></tr></thead><tbody>${rows.map(r => `<tr><td><b>${pEsc(r.name)}</b><br><small class="m-muted">${pEsc(V4R_BRANCHES[r.branch])}・${pOvMonthName(pOvMonth(r.joined))}${r.live ? '' : '<br>示範資料'}</small></td><td>${rate(r.sysDone, r.sysIn)}</td><td>${rate(r.mgrDone, r.mgrIn)}</td><td>${lines(r.active.map(pEsc))}</td><td>${lines(r.expired.map(pEsc))}</td><td>${lines(r.recent.map(([t, d]) => `${pEsc(t)} <small class="m-muted">${pEsc(d)}</small>`))}</td></tr>`).join('')}`;
+  return `<div class="m-title"><h1 class="m-serif">新人任務狀況</h1><p>每位新人的任務完成率、手上的任務和最近完成的任務。</p></div>
     <div class="p-rk-filter">${pick('area', '區', [[V4R_REGION, V4R_REGION]])}${pick('branch', '分店', Object.entries(V4R_BRANCHES))}${pick('month', '入職月份', months.map(m => [m, pOvMonthName(m)]))}</div>
     <p class="m-muted p-count">共 ${rows.length} 位新人。系統任務沒有期限，只有店長派發的任務會失效。</p>
     <div class="m-table-wrap"><table class="m-table p-rk-table">${table}${rows.length ? '' : '<tr><td colspan="6" class="m-muted">沒有符合的新人</td></tr>'}</tbody></table></div>`;
